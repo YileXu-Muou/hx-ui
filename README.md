@@ -1,36 +1,41 @@
 # HX UI
 
-Vue 3 企业管理界面组件库。内部包名为 `@hx/ui`，使用 ESM 和 TypeScript 声明。当前版本 0.2.1。项目独立维护，不需要 ERP 源码、账号、网关或数据库。
+HX UI 是一套基于 Vue 3 和 Element Plus 的组件库，用来搭建管理后台的列表、详情和表单页面。
 
-## 从 0.1 升级
+同一张表，有人每天只看待处理的记录，有人习惯把常用的几列固定在左边。用 HX UI 做的列表，用户可以自己设置默认筛选条件、调整列顺序。[表单](site/examples/HxSectionedFormDrawer.vue)也一样，常填的部分可以移到最上面，不常用的可以默认收起。这些[设置可以按账号保存](#用户偏好)，下次打开页面就能接着用。
 
-组件和类型前缀统一为 `Hx`，样式类和相关数据属性使用 `hx-`，升级时同步修改导入、模板、样式覆盖和自动化选择器。附件组件仍为 `FileAttachmentBox`。表格改用 `HxGrid`，移除原表格包的样式导入和安装步骤。列渲染函数接受文本、HTMLElement 或 Vue VNode。普通字符串按文本显示，原来返回 HTML 字符串的渲染器请改用 DOM 或 VNode。支持范围见 `HxColumn`、`HxGridOptions` 和 `HxGridApi`。
+可以只用一个[金额输入框](site/examples/HxMoneyInput.vue)，也可以把表格、工具栏和详情抽屉组合成一个[列表页](site/examples/HxGrid.vue)。点击编号，在右侧查看详情。勾选多行，搜索栏就换成批量操作栏。页面上有哪些字段、谁能修改、改完怎么保存，都由应用决定。
 
-## 查看与开发
+## 运行示例
 
-使用 Node.js 22.18+ 或较新的 Node 版本，单测直接导入 TypeScript。已构建时可直接打开 `showcase/index.html`。展示站离线运行，表单与附件示例不向服务器提交。偏好存在当前浏览器的演示账号下。
+使用 Node.js 22.18 或更高版本，在仓库根目录运行以下命令。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-开发服务器仅监听本机。静态站也可以通过 `npm run site` 单独生成。需要浏览器回归时先保证已安装对应版本的 Playwright Chromium，可运行 `npx playwright install chromium`。本机遵守统一调度，以下从项目根目录执行。
+打开终端显示的本地地址，选择组件即可试用并复制完整的 Vue 示例。
+
+需要离线查看时，运行 `npm run site`，然后打开 `showcase/index.html`。示例使用本地数据，表单和附件不会提交到服务器。
+
+## 在项目中使用
+
+`@hx/ui` 是私有包，提供 ES 模块和 TypeScript 类型声明。在组件库根目录构建并打包。
 
 ```sh
-~/.codex/bin/local-runtime --project hx-ui serial npm run verify
+npm run build
+npm pack
 ```
 
-其他没有本机调度工具的开发环境可直接使用 `npm run verify`。流程依次执行库构建和声明生成、示例类型检查与单文件站点构建、单元测试、临时 Vue 项目安装验证和离线 Chromium 交互回归。浏览器使用单进程顺序执行的测试脚本，无需运行服务。临时项目每次重建，npm 安装可能需要网络。测试截图和安装包在 `artifacts/`。单独运行单测之前请先构建库。
-
-## 接入新项目
-
-在组件库项目运行 `npm run build` 后执行 `npm pack`，或使用 verify 生成的 `artifacts/hx-ui-0.2.1.tgz`。把包复制到使用方目录后执行以下命令。包不在公共仓库发布。
+把生成的 `.tgz` 文件复制到应用根目录，再安装依赖。下面以 0.2.1 为例，文件名以实际打包结果为准。
 
 ```sh
 npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
 npm install ./hx-ui-0.2.1.tgz
 ```
+
+在应用入口引入样式并注册 Element Plus。
 
 ```ts
 import { createApp } from 'vue'
@@ -45,7 +50,9 @@ document.documentElement.classList.add('hx-ui')
 createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')
 ```
 
-主题对启用 `html.hx-ui` 的整个页面生效，包含 Element Plus 和弹出层。明暗切换使用 `html.dark`。在 HX 样式之后覆盖 `html.hx-ui` 和 `html.hx-ui.dark` 的变量即可调整品牌。不要在未经验证的旧页面自动启用。表单输入高度、表格密度和危险动作位置见展示站「设计规范」。
+`hx-ui` 会改变整个页面的样式，包括已有的 Element Plus 控件和弹窗。接入已有项目时，请先检查这些页面。暗色模式给 `html` 加上 `dark`，自定义配色可以在引入样式后覆盖 `html.hx-ui` 和 `html.hx-ui.dark` 下的 CSS 变量。
+
+下面是一个保留两位小数的金额输入框。
 
 ```vue
 <script setup lang="ts">
@@ -59,6 +66,8 @@ const amount = ref<number>()
 </template>
 ```
 
+## 组件索引
+
 | 入口 | 组件与能力 |
 | --- | --- |
 | @hx/ui 基础 | HxButton、HxInput 直接导出 Element Plus 控件。另有 HxStatusTag、HxMenuIcon、HxActionGroup、HxPageHeader、HxSectionCaption |
@@ -67,21 +76,29 @@ const amount = ref<number>()
 | @hx/ui 场景 | HxFormDrawer、HxDetailDrawer、HxSectionedFormDrawer、HxDisplayPreferences |
 | @hx/ui/grid | HxGrid、fmtMoney、hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell |
 
-每个组件在 `site/examples/` 中有同名的可运行单文件组件。接口和类型见 `src/index.ts` 与 `src/grid.ts` 及其导出文件。新增组件时同步更新目录、示例、导出与测试。
+在 [示例目录](site/examples/) 中可以按组件名查找用法。完整的导出和类型定义见 [基础组件入口](src/index.ts) 和 [表格入口](src/grid.ts)。
 
-## 表格和账号偏好
+## 表格
 
-高级表格使用内置表格核心，组件、单元格函数和列类型 `HxColumn` 均从 `@hx/ui/grid` 导入。无需额外的表格包或 CSS。详见 [订单表示例](site/examples/HxGrid.vue)。服务端分页由业务侧处理 query-change、page-change 并回传 total 和当前页数据。本地模式先筛选、排序再分页。服务端模式不重复处理返回行，表头候选值来自已加载数据。勾选要求行具有稳定唯一的 id 或提供 gridOptions.getRowId。跨页选择和权限校验由应用负责。
+从 `@hx/ui/grid` 导入 `HxGrid` 和列类型 `HxColumn`，样式随 `@hx/ui/style.css` 一起加载。用 `children` 定义分组表头，`flex` 分配列宽，`valueFormatter` 格式化单元格。当前页超过 80 行时，表格自动启用纵向虚拟滚动。
 
-通过 `ref.getApi()` 或 `grid-ready` 事件取得表格实例。右键单元格可复制或导出 CSV 和 Excel，导出范围为当前显示数据与底部汇总行。勾选以当前页为限。数据超过 80 行时使用纵向虚拟滚动。列定义支持 `children`、`flex`、`editable`、`cellEditor` 和 `valueFormatter`。启用编辑时用 `gridOptions.onCellValueChanged` 或 `onCellsChanged` 处理回写，`undoRedoCellEditing: true` 开启撤销重做。业务保存和权限校验由宿主处理。表格核心来源和许可见 [NOTICE.md](NOTICE.md)。
+- **分页**　本地数据先筛选、排序，再分页。使用服务端分页时，监听 `query-change` 和 `page-change`，将当前页数据和 `total` 传回表格。表头的筛选选项取自已加载的数据。
+- **勾选**　每行需要稳定且唯一的 `id`，也可以提供 `gridOptions.getRowId`。勾选范围限于当前页，跨页选择由应用管理。
+- **编辑**　在列定义中设置 `editable` 和 `cellEditor`，用 `gridOptions.onCellValueChanged` 或 `onCellsChanged` 接收修改。设置 `undoRedoCellEditing: true` 可开启撤销和重做。参见[可编辑表格示例](tests/fixtures/GridEngine.vue)。
+- **导出**　右键单元格可以复制内容，或将当前显示的数据和底部汇总行导出为 CSV 或 Excel。服务端分页时只导出当前页。
 
-默认每个 Vue 应用使用独立内存。需要本地记忆时，在挂载前注入显式作用域。账号或租户变化时重新创建偏好和相应组件。storage 使用同步 getItem/setItem 接口，远程偏好可由应用在挂载前加载后提供自定义适配。远程同步、失败重试、冲突处理由使用方实现。
+通过 `ref.getApi()` 或 `grid-ready` 事件取得表格实例。更多选项见 [HxGridOptions 和 HxGridApi](src/gridModel.ts)，表格核心的来源和许可见 [NOTICE.md](NOTICE.md)。
+
+## 用户偏好
+
+默认情况下，偏好只保存在内存中，刷新页面后重置。要在当前浏览器里按账号保存设置，用以下代码替换应用入口示例的最后一行。
 
 ```ts
 import { createPreferences, preferencesKey } from '@hx/ui'
 import { watchEffect } from 'vue'
 
-const prefs = createPreferences({ namespace: 'orders-demo', account: 'demo', storage: localStorage })
+const app = createApp(App).use(ElementPlus, { locale: zhCn })
+const prefs = createPreferences({ namespace: 'my-app', account: 'demo', storage: localStorage })
 app.provide(preferencesKey, prefs)
 const system = matchMedia('(prefers-color-scheme: dark)')
 function applyMode() {
@@ -94,17 +111,32 @@ app.onUnmount(() => {
   stop()
   system.removeEventListener('change', applyMode)
 })
+app.mount('#app')
 ```
 
-storage-key 需稳定唯一，保留 `__appearance__` 和 `form.` 前缀。不要把敏感筛选、鉴权信息或业务正文写入浏览器偏好。
+将示例中的 `demo` 换成当前账号的唯一标识。不同应用或租户使用不同的 `namespace`。切换账号或租户时，重新创建偏好实例并挂载相关组件。
 
-## 数据与兼容边界
+为每张表设置稳定且唯一的 `storage-key`，避开保留名称 `__appearance__` 和前缀 `form.`。请勿将敏感筛选条件、登录凭据或业务正文存入浏览器。
 
-- 品牌图形、菜单标题映射、登录状态和业务 API 留在宿主。文件组件接收 items、loading、readonly、previewable 和 error，触发 upload、remove、download、preview 和 retry。上传防重、鉴权、文件安全、删除确认和回写由宿主负责。
-- useListLoad 以请求序号防止过期响应回写。分页修正约定为 items、total、page、page_size。写后调用 run 的第二个参数传入 { silent: true }，回写前调用 current()。useDetailRead 接受返回 Response 的 fetch，open 初始化记录，refresh 仅更新当前记录，失权、删除时关闭。promptTextarea 用于必填的多行原因。
-- 日期控件默认关闭手填。金额框默认 min 为 0，有负数时显式传入业务下限。fmtMoney 用于展示，不参与核算。明细和汇总写后更新由页面负责。
-- 本版是独立提取，未让原项目依赖新包。后续如另行授权接入，先在隔离分支选取样板页，比对截图、键盘、主题、表格偏好和写入回读，再经原项目回归与验收。使用方固定版本和锁文件，回退时恢复先前的入口、样式和依赖。
+如需跨设备同步，可在挂载前加载远端设置，再传入提供同步 `getItem` 和 `setItem` 方法的 `storage`。应用负责同步、重试和处理冲突。
 
-## Codex Skill
+## 数据处理
 
-唯一源文件在 [skills/hx-ui/SKILL.md](skills/hx-ui/SKILL.md)。本机可将该目录链接到 `~/.codex/skills/hx-ui`，保留同名已有目录。在可发现该技能的会话中使用 `$hx-ui`。该 Skill 不会把其他项目自动迁移到 HX UI。
+- [附件组件](site/examples/FileAttachmentBox.vue)接收文件列表，通过 `upload`、`remove`、`download`、`preview` 和 `retry` 通知应用。应用负责权限校验、文件检查、防止重复上传、删除确认和更新列表。
+- [useListLoad](src/ui/useListLoad.ts) 支持静默刷新。保存后可向 `run` 的第二个参数传入 `{ silent: true }`，更新数据前调用 `current()` 确认请求仍然有效。自动修正空白尾页需要接口提供 `items` 和 `total`，请求参数使用 `page` 和 `page_size`。
+- [useDetailRead](src/ui/useDetailRead.ts) 接收返回 `Response` 的请求函数。`open` 打开详情，`refresh` 只更新当前记录。接口返回 401、403 或 404 时关闭详情。
+- 日期控件默认从面板选择。金额输入框默认最小值为 0，需要负数时设置 `min`。`fmtMoney` 仅用于显示金额。
+
+## 从 0.1 升级
+
+组件和类型统一使用 `Hx` 前缀，样式类和数据属性使用 `hx-`。更新导入、模板、样式和测试选择器时，保留附件组件名 `FileAttachmentBox`。
+
+表格改用 `HxGrid`，移除旧表格包和它的样式导入。单元格渲染函数可返回文本、HTMLElement 或 Vue VNode。字符串会按纯文本显示，原来返回 HTML 字符串的渲染函数请改用 DOM 或 VNode。
+
+## 开发与测试
+
+新增组件时，请同步更新导出、[组件目录](site/catalog.ts)、同名示例和测试。
+
+首次运行浏览器测试前，用 `npx playwright install chromium` 安装 Chromium。运行 `npm run verify` 会构建组件库和示例站，检查类型，执行单元测试，并在临时 Vue 项目中安装打包后的组件库，最后运行浏览器测试。截图和安装包保存在 `artifacts/`。单独运行 `npm test` 前请先执行 `npm run build`。
+
+使用 Codex 开发时，可将 [HX UI 技能目录](skills/hx-ui/) 链接到 `~/.codex/skills/hx-ui`，在会话中用 `$hx-ui` 调用。已有同名目录时先检查其内容，避免覆盖。

@@ -119,7 +119,7 @@ onUnmounted(() => {
     </template>
     <template v-else>
       <h1>组件总览</h1>
-      <p class="lead">{{ catalog.length }} 个 Vue 3 组件，涵盖表单录入、数据展示与常用业务场景。</p>
+      <p class="lead">这里有 {{ catalog.length }} 个组件示例。点开组件就能试用，也可以直接复制 Vue 代码。</p>
       <div class="filters">
         <div class="picks"><button v-for="g in groups" :key="g" :class="{active:group===g}" @click="group=g">{{ g }}</button></div>
         <div class="layout"><button class="icon" aria-label="网格视图" :aria-pressed="!compact" @click="compact=false"><Grid/></button>
