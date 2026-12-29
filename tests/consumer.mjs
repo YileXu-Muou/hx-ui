@@ -17,26 +17,26 @@ const install = (...modules) => run('npm','install','--no-audit','--no-fund','--
 const errors = []
 let browser
 try {
-  const dependencies = Object.fromEntries(Object.entries(pkg.devDependencies).filter(([k])=>!['playwright','yb-grid'].includes(k)))
+  const dependencies = Object.fromEntries(Object.entries(pkg.devDependencies).filter(([k])=>k !== 'playwright'))
   write('package.json',JSON.stringify({name:'isolated-check',type:'module',private:true,dependencies}))
   install(resolve('artifacts',packed.filename))
-  assert(!existsSync(join(cwd,'node_modules/yb-grid')))
+  assert.deepEqual(Object.keys(pkg.peerDependencies).sort(), ['@element-plus/icons-vue','element-plus','vue'])
+  assert(!existsSync(join(cwd, 'node_modules/@hx/ui/vendor')))
   write('tsconfig.json',JSON.stringify({compilerOptions:{target:'ES2022',module:'ESNext',moduleResolution:'Bundler',strict:true,skipLibCheck:true}}))
   write('vite.config.js',`import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 export default {plugins:[vue(),viteSingleFile()]}`)
-  write('index.html','<!doctype html><html class="hx-ui"><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>')
+  write('index.html','<!doctype html><html class="hx-ui"><head><meta charset="UTF-8"></head><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>')
   browser = await chromium.launch({headless:true})
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
-  for(const [example,selector] of [['YsMoneyInput','.ys-money-wrap input'],['ServerYbGrid','.ys-cell-link']]) {
-    if(example==='ServerYbGrid') install(resolve('vendor/yb-grid-1.2.0.tgz'))
-    write('App.vue',readFileSync('site/examples/'+example+'.vue'))
+  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result']]) {
+    const dir = example === 'GridPages' ? 'tests/fixtures/' : 'site/examples/'
+    write('App.vue',readFileSync(dir+example+'.vue'))
     write('main.ts',`import {createApp} from 'vue'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
-${example==='ServerYbGrid'?"import 'yb-grid/style.css'":''}
 import '@hx/ui/style.css'
 import App from './App.vue'
 createApp(App).use(ElementPlus).mount('#app')`)
@@ -45,6 +45,26 @@ createApp(App).use(ElementPlus).mount('#app')`)
     await page.goto(pathToFileURL(join(cwd,'dist/index.html')).href)
     await page.locator(selector).first().waitFor()
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()),'#245bdb')
+    if (example === 'GridPages') {
+      const ids = () => page.locator('input[data-row-checkbox]').evaluateAll(nodes => nodes.map(n=>n.ariaLabel))
+      const result = () => page.locator('#result').innerText()
+      await page.locator('[aria-label="排序 编号"]').click()
+      assert.deepEqual(await ids(),['选择行 1','选择行 2'])
+      await page.locator('[aria-label="全选当前页"]').click()
+      assert.equal(await result(),'1|asc|1|2|0')
+      await page.locator('.btn-next').click()
+      assert.deepEqual(await ids(),['选择行 3'])
+      assert.equal(await result(),'1|asc|1|0|0')
+      await page.locator('#server').click()
+      await page.locator('[aria-label="排序 编号"]').click()
+      assert.deepEqual(await ids(),['选择行 3','选择行 2'])
+      await page.locator('input[data-row-checkbox]').first().click()
+      assert.equal(await result(),'2|asc|1|1|0')
+      await page.locator('input[data-row-checkbox]').first().click()
+      await page.locator('.hx-op-btn').first().click()
+      await page.locator('.btn-next').click()
+      assert.equal(await result(),'2|asc|2|0|3')
+    }
     assert.deepEqual(errors,[])
     console.log('Independent package consumer OK:',example)
   }

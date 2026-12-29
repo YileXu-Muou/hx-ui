@@ -1,6 +1,10 @@
 # HX UI
 
-Vue 3 企业管理界面组件库。内部包名为 `@hx/ui`，使用 ESM 和 TypeScript 声明。当前版本 0.1.0。项目独立维护，不需要 ERP 源码、账号、网关或数据库。
+Vue 3 企业管理界面组件库。内部包名为 `@hx/ui`，使用 ESM 和 TypeScript 声明。当前版本 0.2.0。项目独立维护，不需要 ERP 源码、账号、网关或数据库。
+
+## 从 0.1 升级
+
+组件和类型前缀统一为 `Hx`，样式类和相关数据属性使用 `hx-`，升级时同步修改导入、模板、样式覆盖和自动化选择器。附件组件仍为 `FileAttachmentBox`。表格改用 `HxGrid`，移除原表格包的样式导入和安装步骤。列渲染函数返回文本或 Vue VNode。旧表格引擎专有的选项和 API 不再透传，支持范围见 `HxColumn`、`HxGridOptions` 和 `HxGridApi`。
 
 ## 查看与开发
 
@@ -21,11 +25,11 @@ npm run dev
 
 ## 接入新项目
 
-在组件库项目运行 `npm run build` 后执行 `npm pack`，或使用 verify 生成的 `artifacts/hx-ui-0.1.0.tgz`。把包复制到使用方目录后执行以下命令。包不在公共仓库发布。
+在组件库项目运行 `npm run build` 后执行 `npm pack`，或使用 verify 生成的 `artifacts/hx-ui-0.2.0.tgz`。把包复制到使用方目录后执行以下命令。包不在公共仓库发布。
 
 ```sh
 npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
-npm install ./hx-ui-0.1.0.tgz
+npm install ./hx-ui-0.2.0.tgz
 ```
 
 ```ts
@@ -46,28 +50,28 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { YsField, YsMoneyInput } from '@hx/ui'
+import { HxField, HxMoneyInput } from '@hx/ui'
 const amount = ref<number>()
 </script>
 
 <template>
-  <YsField label="预算"><YsMoneyInput v-model="amount" prefix="¥" :precision="2" /></YsField>
+  <HxField label="预算"><HxMoneyInput v-model="amount" prefix="¥" :precision="2" /></HxField>
 </template>
 ```
 
 | 入口 | 组件与能力 |
 | --- | --- |
-| @hx/ui 基础 | YsButton、YsInput 直接导出 Element Plus 控件。另有 YsStatusTag、YsMenuIcon、YsActionGroup、YsPageHeader、YsSectionCaption |
-| @hx/ui 表单 | YsSelect、YsDatePicker、YsMoneyInput、YsTextarea、YsField、YsFormSection、FileAttachmentBox |
-| @hx/ui 展示与反馈 | YsKpiBar、YsKvGrid、YsDetailCard、YsTableTools、YsBatchBar、YsLoading、YsKpiSkeleton、YsLoadError、YsEmpty |
-| @hx/ui 场景 | YsFormDrawer、YsDetailDrawer、YsSectionedFormDrawer、YsDisplayPreferences |
-| @hx/ui/grid | ServerYbGrid、fmtMoney、ybMoneyCell、ybLinkCell、ybPillCell、ybOpsCell |
+| @hx/ui 基础 | HxButton、HxInput 直接导出 Element Plus 控件。另有 HxStatusTag、HxMenuIcon、HxActionGroup、HxPageHeader、HxSectionCaption |
+| @hx/ui 表单 | HxSelect、HxDatePicker、HxMoneyInput、HxTextarea、HxField、HxFormSection、FileAttachmentBox |
+| @hx/ui 展示与反馈 | HxKpiBar、HxKvGrid、HxDetailCard、HxTableTools、HxBatchBar、HxLoading、HxKpiSkeleton、HxLoadError、HxEmpty |
+| @hx/ui 场景 | HxFormDrawer、HxDetailDrawer、HxSectionedFormDrawer、HxDisplayPreferences |
+| @hx/ui/grid | HxGrid、fmtMoney、hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell |
 
 每个组件在 `site/examples/` 中有同名的可运行单文件组件。接口和类型见 `src/index.ts` 与 `src/grid.ts` 及其导出文件。新增组件时同步更新目录、示例、导出与测试。
 
 ## 表格和账号偏好
 
-仅高级表格使用方另行安装本项目提供的 `vendor/yb-grid-1.2.0.tgz`，在 HX 样式前引入 `yb-grid/style.css`。该本地依赖的 package.json 标明 MIT，独立保存，不并入组件库 tgz。详见 [订单表示例](site/examples/ServerYbGrid.vue)。服务端分页由业务侧处理 query-change、page-change 并回传 total 和当前页数据。跨页选择和权限校验由应用负责。
+高级表格复用 Element Plus，组件、单元格函数和列类型 `HxColumn` 均从 `@hx/ui/grid` 导入。无需额外的表格包或 CSS。详见 [订单表示例](site/examples/HxGrid.vue)。服务端分页由业务侧处理 query-change、page-change 并回传 total 和当前页数据。本地模式先筛选、排序再分页。服务端模式不重复处理返回行，表头候选值来自已加载数据。勾选要求行具有稳定唯一的 id 或提供 gridOptions.getRowId。跨页选择和权限校验由应用负责。
 
 默认每个 Vue 应用使用独立内存。需要本地记忆时，在挂载前注入显式作用域。账号或租户变化时重新创建偏好和相应组件。storage 使用同步 getItem/setItem 接口，远程偏好可由应用在挂载前加载后提供自定义适配。远程同步、失败重试、冲突处理由使用方实现。
 
@@ -94,7 +98,7 @@ storage-key 需稳定唯一，保留 `__appearance__` 和 `form.` 前缀。不�
 
 ## 数据与兼容边界
 
-- 仅保留 Ys 系列公共命名。品牌图形、菜单标题映射、登录状态和业务 API 留在宿主。文件组件接收 items、loading、readonly、previewable 和 error，触发 upload、remove、download、preview 和 retry。上传防重、鉴权、文件安全、删除确认和回写由宿主负责。
+- 品牌图形、菜单标题映射、登录状态和业务 API 留在宿主。文件组件接收 items、loading、readonly、previewable 和 error，触发 upload、remove、download、preview 和 retry。上传防重、鉴权、文件安全、删除确认和回写由宿主负责。
 - useListLoad 以请求序号防止过期响应回写。分页修正约定为 items、total、page、page_size。写后调用 run 的第二个参数传入 { silent: true }，回写前调用 current()。useDetailRead 接受返回 Response 的 fetch，open 初始化记录，refresh 仅更新当前记录，失权、删除时关闭。promptTextarea 用于必填的多行原因。
 - 日期控件默认关闭手填。金额框默认 min 为 0，有负数时显式传入业务下限。fmtMoney 用于展示，不参与核算。明细和汇总写后更新由页面负责。
 - 本版是独立提取，未让原项目依赖新包。后续如另行授权接入，先在隔离分支选取样板页，比对截图、键盘、主题、表格偏好和写入回读，再经原项目回归与验收。使用方固定版本和锁文件，回退时恢复先前的入口、样式和依赖。

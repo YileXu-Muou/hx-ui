@@ -1,6 +1,6 @@
 import { h, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import YsTextarea from './YsTextarea.vue'
+import HxTextarea from './HxTextarea.vue'
 
 /** 非空原因弹窗。取消沿用 MessageBox 的拒绝语义，确认时保留原始换行。 */
 export async function promptTextarea(message: string, title: string, options: {
@@ -12,7 +12,7 @@ export async function promptTextarea(message: string, title: string, options: {
   const invalid = ref(false)
   await ElMessageBox.confirm(() => h('div', [
     h('div', message),
-    h(YsTextarea, {
+    h(HxTextarea, {
       modelValue: value.value,
       ariaLabel: title,
       'onUpdate:modelValue': (text: string) => {

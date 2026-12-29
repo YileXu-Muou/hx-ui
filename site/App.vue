@@ -96,7 +96,7 @@ onUnmounted(() => {
       <button class="category" :aria-expanded="!collapsed.has(g)" @click="toggle(g)">{{ g }}<ArrowDown/></button>
       <template v-if="!collapsed.has(g)">
         <a v-for="item in catalog.filter(x=>x.group===g)" :key="item.id" :href="'#'+item.id"
-          :class="{active:selected===item}" @click="menu=false">{{ item.title }}<small>{{ item.id.replace(/^Ys/,'') }}</small></a>
+          :class="{active:selected===item}" @click="menu=false">{{ item.title }}<small>{{ item.id.replace(/^Hx/,'') }}</small></a>
       </template>
     </section>
   </aside>
@@ -128,7 +128,7 @@ onUnmounted(() => {
       <div class="gallery" :class="{compact}">
         <a class="tile" v-for="item in examples" :key="item.id" :href="'#'+item.id">
           <div v-if="!compact" class="picture dots" :class="item.id" inert aria-hidden="true">
-            <div v-if="item.id==='ServerYbGrid'" class="mini-grid"><i v-for="i in 12" :key="i"/></div>
+            <div v-if="item.id==='HxGrid'" class="mini-grid"><i v-for="i in 12" :key="i"/></div>
             <div v-else class="mini"><component :is="item.component"/></div>
           </div>
           <div class="caption"><b>{{ item.title }}</b><span>{{ item.id }}</span><small v-if="compact">{{ item.group }}</small><ArrowRight/></div>

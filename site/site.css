@@ -55,23 +55,23 @@ h1 code { font-size:19px; color:var(--t3); font-weight:400; margin-left:8px; let
 .dots {background-color:color-mix(in srgb,var(--canvas) 72%,var(--bg));background-image:radial-gradient(color-mix(in srgb,var(--sep-s) 60%,transparent) .75px, transparent .95px); background-size:14px 14px; background-position:center}
 .picture { height:143px; overflow:hidden; grid-template-columns:minmax(0,1fr); grid-template-rows:100%; border-bottom:1px solid var(--sep); pointer-events:none }
 .mini { text-align:center; width:max-content; max-width:90%; min-width:0; font-size:13px }
-.mini .ys-cell-pill,.live .ys-cell-pill {height:25px;padding:0 10px;font-size:12px}
-.mini .ys-row-actions {gap:14px}
-.mini .yb-op-btn {font-size:14px}
+.mini .hx-cell-pill,.live .hx-cell-pill {height:25px;padding:0 10px;font-size:12px}
+.mini .hx-row-actions {gap:14px}
+.mini .hx-op-btn {font-size:14px}
 .mini .el-button:not(.is-link) {min-width:74px}
-:is(.YsInput,.YsDatePicker,.YsSelect,.YsMoneyInput,.YsTextarea,.YsField,.FileAttachmentBox,.YsKvGrid,.YsPageHeader,.YsDetailCard,.YsBatchBar,.YsLoadError) .mini { width:76%;max-width:264px; text-align:left }
-.YsBatchBar .mini {width:96%}
+:is(.HxInput,.HxDatePicker,.HxSelect,.HxMoneyInput,.HxTextarea,.HxField,.FileAttachmentBox,.HxKvGrid,.HxPageHeader,.HxDetailCard,.HxBatchBar,.HxLoadError) .mini { width:76%;max-width:264px; text-align:left }
+.HxBatchBar .mini {width:96%}
 .mini .p-title {font-size:17px}
 .mini .p-sub {display:none}
-.mini .ys-section-caption {font-size:16px;font-weight:600}
-.mini .ys-kpi-cell {padding:0 9px}
-.mini .ys-kpi-value { font-size:19px }
-.mini .ys-kpi-bar {grid-template-columns:repeat(var(--hx-count,4),1fr)!important}
-:is(.YsKpiSkeleton,.YsFormSection,.YsKpiBar,.YsDisplayPreferences) .mini { width:95%; text-align:left;transform:scale(.88) }
-.YsDisplayPreferences .mini {transform:scale(.78);width:350px;max-width:none}
-.YsEmpty .mini {transform:scale(.82)}
-.mini .ys-dp-card {padding:10px}
-.mini .ys-form-section {margin:0;padding:0}
+.mini .hx-section-caption {font-size:16px;font-weight:600}
+.mini .hx-kpi-cell {padding:0 9px}
+.mini .hx-kpi-value { font-size:19px }
+.mini .hx-kpi-bar {grid-template-columns:repeat(var(--hx-count,4),1fr)!important}
+:is(.HxKpiSkeleton,.HxFormSection,.HxKpiBar,.HxDisplayPreferences) .mini { width:95%; text-align:left;transform:scale(.88) }
+.HxDisplayPreferences .mini {transform:scale(.78);width:350px;max-width:none}
+.HxEmpty .mini {transform:scale(.82)}
+.mini .hx-dp-card {padding:10px}
+.mini .hx-form-section {margin:0;padding:0}
 .mini .el-input__wrapper,.mini .el-select__wrapper {min-height:36px}
 .mini-grid {display:grid;grid-template-columns:1fr 2fr 1fr;gap:1px;width:75%;padding:1px;background:var(--sep); border-radius:6px;overflow:hidden}
 .mini-grid i { background:var(--bg); padding:9px }
@@ -98,10 +98,10 @@ main>section>header svg {width:16px}
 h2 {font-size:16px;font-weight:600}
 .stage {grid-template-columns:minmax(0,1fr);min-height:212px;padding:38px}
 .live {width:fit-content;max-width:100%}
-.stage:is(.YsDisplayPreferences,.YsSelect,.YsInput,.YsMoneyInput,.YsField,.YsTextarea,.YsDatePicker,.FileAttachmentBox,.YsBatchBar,.YsLoadError) .live {width:min(420px,100%)}
-.stage:is(.YsKpiBar,.YsKpiSkeleton,.YsFormSection,.YsKvGrid,.YsDetailCard,.YsPageHeader) .live {width:min(700px,100%)}
-.ServerYbGrid.stage {padding:16px}
-.ServerYbGrid .live {width:100%}
+.stage:is(.HxDisplayPreferences,.HxSelect,.HxInput,.HxMoneyInput,.HxField,.HxTextarea,.HxDatePicker,.FileAttachmentBox,.HxBatchBar,.HxLoadError) .live {width:min(420px,100%)}
+.stage:is(.HxKpiBar,.HxKpiSkeleton,.HxFormSection,.HxKvGrid,.HxDetailCard,.HxPageHeader) .live {width:min(700px,100%)}
+.HxGrid.stage {padding:16px}
+.HxGrid .live {width:100%}
 .source { margin-top:24px }
 pre {overflow:auto; padding:22px; background:#172239; color:#e1efff; font:13px/1.8 ui-monospace,Menlo,monospace; tab-size:2 }
 .guide {max-width:860px;font-size:15px;line-height:1.9}
@@ -137,7 +137,7 @@ pre {overflow:auto; padding:22px; background:#172239; color:#e1efff; font:13px/1
   h1 {font-size:26px}h1 code {font-size:15px;margin:0}
   .lead {font-size:14px;margin-bottom:18px}
   .picks {gap:3px;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.picks button {padding:6px 4px;font-size:13px}
-  .stage {padding:20px 12px}.ServerYbGrid.stage {padding:0}
+  .stage {padding:20px 12px}.HxGrid.stage {padding:0}
   .palette {grid-template-columns:repeat(2,1fr)}.compact b,.compact span {width:auto}
   .sample>header,.source header {padding:0 14px}
 }
