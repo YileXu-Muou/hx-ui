@@ -1,0 +1,4 @@
+interface:
+  display_name: "HX UI"
+  short_description: "使用 HX UI 组件库搭建 Vue 企业管理页面并验证交互"
+  default_prompt: "使用 $hx-ui 开发含列表、编辑和详情抽屉的 Vue 管理页面。"

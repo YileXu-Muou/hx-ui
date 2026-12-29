@@ -1,0 +1,125 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import type { FormInstance } from 'element-plus'
+import { Setting } from '@element-plus/icons-vue'
+import { usePreferences } from '../preferences'
+import YsFormDrawer from '../YsFormDrawer.vue'
+import YsFormSection from './YsFormSection.vue'
+import YsFormLayoutSettings from './YsFormLayoutSettings.vue'
+import { initialCollapsed, layoutFor, saveLayout, type FormMode, type FormSection, type LayoutRow } from './formLayout'
+
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{
+  title: string
+  layoutKey: string
+  mode: FormMode
+  sections: FormSection[]
+  loading?: boolean
+  saving?: boolean
+  error?: string
+}>()
+const open = defineModel<boolean>({ required: true })
+const drawer = ref<InstanceType<typeof YsFormDrawer>>()
+const form = ref<FormInstance>()
+const prefs = usePreferences()
+const viewKey = computed(() => 'form.' + props.layoutKey)
+const saved = computed(() => prefs.getPref(viewKey.value)?.page_filters ?? {})
+const rows = computed(() => layoutFor(props.sections, props.mode, saved.value))
+const defaults = computed(() => layoutFor(props.sections, props.mode))
+const collapsed = ref(new Set<string>())
+const settings = ref(false)
+const draft = ref<LayoutRow[]>([])
+const savingLayout = ref(false)
+const saveError = ref('')
+const waiting = computed(() => props.loading)
+
+// 只在打开或回填完成时采用默认值，输入或临时收起不触发重置。
+watch([open, waiting, viewKey, () => props.mode, () => prefs.account], () => {
+  settings.value = false
+  if (open.value && !waiting.value) collapsed.value = new Set(initialCollapsed(rows.value))
+}, { immediate: true })
+
+function toggle(key: string) {
+  if (!collapsed.value.delete(key)) collapsed.value.add(key)
+}
+
+function customize() {
+  draft.value = rows.value.map(row => ({ ...row }))
+  saveError.value = ''
+  settings.value = true
+}
+
+async function apply() {
+  if (savingLayout.value) return
+  savingLayout.value = true
+  saveError.value = ''
+  const layout = saveLayout(props.sections, props.mode, saved.value, draft.value)
+  try {
+    if (!await prefs.saveFormLayout(viewKey.value, { ...layout })) {
+      saveError.value = '布局保存失败，请重试。原设置已保留。'
+      return
+    }
+    if (!settings.value) return
+    settings.value = false
+    collapsed.value = new Set(initialCollapsed(rows.value))
+    if (rows.value.length) await drawer.value?.goToSection(rows.value[0].key)
+  } finally {
+    savingLayout.value = false
+  }
+}
+
+// 使用接口返回的字段名定位，多个分组有错时一次全部展开。
+async function revealErrors(fields: string[]) {
+  await nextTick()
+  const root: HTMLElement | undefined = form.value?.$el
+  if (!root) return
+  const targets = fields.map(field => root.querySelector<HTMLElement>('[data-form-field="' + CSS.escape(field) + '"]'))
+  for (const target of targets) {
+    const key = target?.closest<HTMLElement>('[data-form-section]')?.dataset.formSection
+    if (key) collapsed.value.delete(key)
+  }
+  await nextTick()
+  const first = targets.find(target => target != null)
+  if (first) {
+    first.scrollIntoView({ block: 'center' })
+    const selector = 'input:not(:disabled), textarea:not(:disabled)'
+    const input = first.matches(selector) ? first : first.querySelector<HTMLElement>(selector)
+    input?.focus({ preventScroll: true })
+  } else {
+    root.closest('.ys-fd-body')?.scrollTo(0, 0)
+  }
+}
+defineExpose({ revealErrors })
+</script>
+
+<template>
+  <YsFormDrawer ref="drawer" v-model="open" v-bind="$attrs" :title="title" :mode="mode" :sections="rows"
+    :loading="waiting" :saving="saving" :layout-open="settings"
+    @navigate="collapsed.delete($event)" @dismiss-layout="!savingLayout && (settings = false)">
+    <template #section-tools>
+      <el-button text :icon="Setting" class="layout-button" aria-label="分栏布局" title="分栏布局"
+        :disabled="waiting || saving || savingLayout" @click="customize" />
+    </template>
+    <template #alerts>
+      <el-alert v-if="error" class="ys-fd-alert layout-alert" type="error" show-icon :title="error" :closable="false" />
+      <slot name="alerts" />
+    </template>
+    <el-form ref="form" label-position="top" class="ys-dialog-form" autocomplete="off" @submit.prevent>
+      <YsFormSection v-for="row in rows" :key="row.key" :data-form-section="row.key" tabindex="-1"
+        :title="row.title || row.label" :icon="row.icon" :cols="1" collapsible :summary="row.summary"
+        :collapsed="collapsed.has(row.key)" @toggle="toggle(row.key)">
+        <template #extra><slot :name="row.key + '-extra'" /></template>
+        <slot :name="row.key" />
+      </YsFormSection>
+    </el-form>
+    <template v-if="$slots['footer-left']" #footer-left><slot name="footer-left" /></template>
+    <template v-if="$slots['footer-right']" #footer-right><slot name="footer-right" /></template>
+  </YsFormDrawer>
+  <YsFormLayoutSettings v-model="settings" v-model:rows="draft" :mode="mode" :defaults="defaults"
+    :saving="savingLayout" :error="saveError" @save="apply" />
+</template>
+
+<style scoped>
+.layout-button { padding: 6px; font-size: 17px; color: var(--t2); }
+.layout-alert { position: sticky; top: 0; z-index: 3; margin-bottom: 12px; }
+</style>
