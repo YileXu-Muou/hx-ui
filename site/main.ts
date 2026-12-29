@@ -15,6 +15,7 @@ const scheme = matchMedia('(prefers-color-scheme: dark)')
 const dark = ref(scheme.matches)
 scheme.addEventListener('change', () => { dark.value = scheme.matches })
 watchEffect(() => {
+  document.documentElement.dataset.hxMotion=preferences.motion
   const mode = preferences.colorMode
   document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && dark.value))
 })

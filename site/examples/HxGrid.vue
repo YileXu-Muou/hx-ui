@@ -44,7 +44,7 @@ function refresh() {
         <HxButton size="small" @click="finish">标记已交付</HxButton>
       </HxBatchBar>
     </div>
-    <HxGrid ref="grid" seamless selectable storage-key="demo.orders" :column-defs="columns"
+    <HxGrid ref="grid" refresh-mode="bar" seamless selectable storage-key="demo.orders" :column-defs="columns"
       :row-data="visible" :loading="busy" :fill-ratio=".6" @selection-change="selected = $event" />
     <HxDetailDrawer v-if="current" v-model="open" :title="'订单 PO-'+current.id">
       <HxKvGrid :items="[{label:'商品名称',value:current.name},{label:'金额',value:fmtMoney(current.amount)}]" />

@@ -4,15 +4,18 @@ import { ArrowRight, ArrowLeft, Moon, Sunny, Search, CopyDocument, Grid, Menu, R
 import { ElMessage } from 'element-plus'
 import { usePreferences } from '@hx/ui'
 import { categories, catalog } from './catalog'
+import IconCenter from './IconCenter.vue'
+import { categories as iconGroups } from './icons'
 import Guide from './Guide.vue'
 import { version } from '../package.json'
 
 const prefs = usePreferences()
-const nav = ['组件库','设计规范','快速开始','开发 Skill']
+const nav = ['组件库','设计规范','快速开始','开发 Skill','图标中心']
 const route = ref(location.hash.slice(1))
 const selected = computed(() => catalog.find(e => e.id === route.value))
-const tab = computed(() => ({ design:1, start:2, skill:3 }[route.value] || 0))
-const links = ['overview','design','start','skill']
+const tab = computed(() => ({ design:1, start:2, skill:3, icons:4 }[route.value] || 0))
+const links = ['overview','design','start','skill','icons']
+const iconGroup=ref('全部图标'), atlas=ref<InstanceType<typeof IconCenter>>()
 const query = ref(''), search = ref<HTMLInputElement>()
 const menu = ref(false), compact = ref(false), copied = ref(false)
 const groups = ['全部', ...categories]
@@ -47,6 +50,7 @@ function find() {
 function keys(e:KeyboardEvent) {
   if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
+    if (atlas.value) { atlas.value.focus();return }
     search.value?.focus()
     search.value?.select()
   }
@@ -85,14 +89,19 @@ onUnmounted(() => {
       </svg>HX UI<span class="version">v{{ version }}</span>
     </a>
     <nav><a v-for="(label,i) in nav" :key="label" :href="'#'+links[i]" :class="{active:i===tab}" @click="i===0 && overview()">{{ label }}</a></nav>
-    <label class="find"><Search/><input type="search" ref="search" v-model="query" aria-label="搜索组件" placeholder="搜索组件" @input="find" @keydown.enter="examples.length && goFirst()" /><kbd>⌘ K</kbd></label>
-    <button class="icon" aria-label="切换主题" @click="theme"><Moon class="moon"/><Sunny class="sun"/></button>
+    <label v-if="tab!==4" class="find"><Search/><input type="search" ref="search" v-model="query" aria-label="搜索组件" placeholder="搜索组件" @input="find" @keydown.enter="examples.length && goFirst()" /><kbd>⌘ K</kbd></label>
+    <button class="icon" :style="tab===4?{marginLeft:'auto'}:{}" aria-label="切换主题" @click="theme"><Moon class="moon"/><Sunny class="sun"/></button>
   </header>
   <button v-if="menu" class="shade" aria-label="关闭导航" @click="menu=false"/>
   <aside class="rail" :class="{shown:menu}">
     <div class="mobile mobile-links"><a v-for="(label,i) in nav.slice(1)" :key="label" :href="'#'+links[i+1]" @click="menu=false">{{ label }}</a></div>
     <a class="overview" :class="{active:!tab && !selected}" href="#overview" @click="overview"><Grid/>组件总览</a>
-    <section v-for="g in categories" :key="g">
+    <div v-if="tab===4" class="icon-filters">
+      <button v-for="[name,total] in iconGroups" :key="name" :aria-pressed="iconGroup===name" @click="iconGroup=name;menu=false">
+        {{ name }} <small>{{ total }}</small>
+      </button>
+    </div>
+    <section v-else v-for="g in categories" :key="g">
       <button class="category" :aria-expanded="!collapsed.has(g)" @click="toggle(g)">{{ g }}<ArrowDown/></button>
       <template v-if="!collapsed.has(g)">
         <a v-for="item in catalog.filter(x=>x.group===g)" :key="item.id" :href="'#'+item.id"
@@ -101,11 +110,13 @@ onUnmounted(() => {
     </section>
   </aside>
   <main>
-    <Guide v-if="tab" :page="tab" />
+    <IconCenter v-if="tab===4" v-model:group="iconGroup" ref="atlas"/>
+    <Guide v-else-if="tab" :page="tab" />
     <template v-else-if="selected">
       <a class="back" href="#overview"><ArrowLeft/>组件总览 <ArrowRight/> {{ selected.group }}</a>
       <h1>{{ selected.title }} <code>{{ selected.id }}</code></h1>
       <p class="lead">{{ selected.note }}</p>
+      <a v-if="selected.id==='HxIcon' || selected.id==='HxMenuIcon'" class="browse-icons" href="#icons">浏览全部线性图标 <ArrowRight/></a>
       <section class="sample">
         <header><h2>交互示例</h2><button @click="reset++"><RefreshRight/>重置示例</button></header>
         <div :key="selected.id + reset" class="stage dots" :class="selected.id">

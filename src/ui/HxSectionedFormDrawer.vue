@@ -112,6 +112,7 @@ defineExpose({ revealErrors })
         <slot :name="row.key" />
       </HxFormSection>
     </el-form>
+    <template v-if="$slots.skeleton" #skeleton><slot name="skeleton" /></template>
     <template v-if="$slots['footer-left']" #footer-left><slot name="footer-left" /></template>
     <template v-if="$slots['footer-right']" #footer-right><slot name="footer-right" /></template>
   </HxFormDrawer>

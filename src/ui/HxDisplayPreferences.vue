@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Monitor, Moon, Sunny } from '@element-plus/icons-vue'
-import { DENSITY_OPTIONS, usePreferences } from '../preferences'
+import { useId } from 'vue'
+import { MOTION_OPTIONS, DENSITY_OPTIONS, usePreferences } from '../preferences'
 
+const uid=useId()
 const prefs = usePreferences()
 const modes = [
   { value: 'light', label: '明亮', icon: Sunny },
@@ -18,7 +20,7 @@ const modes = [
         <label v-for="mode in modes" :key="mode.value">
           <input
             type="radio"
-            name="color-mode"
+            :name="uid+'-color-mode'"
             :value="mode.value"
             :checked="prefs.colorMode === mode.value"
             @change="prefs.saveColorMode(mode.value)"
@@ -34,7 +36,7 @@ const modes = [
         <label v-for="(option, i) in DENSITY_OPTIONS" :key="option.value">
           <input
             type="radio"
-            name="grid-density"
+            :name="uid+'-grid-density'"
             :value="option.value"
             :checked="prefs.globalDensity === option.value"
             @change="prefs.saveDensity(option.value)"
@@ -43,6 +45,16 @@ const modes = [
             <path :d="`M1 ${5 - i * 2}h14 M1 8h14 M1 ${11 + i * 2}h14`" />
           </svg>
           {{ option.label }}
+        </label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>界面动效</legend>
+      <div class="choices motion">
+        <label v-for="item in MOTION_OPTIONS" :key="item.value">
+          <input type="radio" :name="uid+'-motion'" :value="item.value" :checked="prefs.motion===item.value"
+            @change="prefs.saveMotion(item.value)" />
+          {{ item.label }}
         </label>
       </div>
     </fieldset>
@@ -75,6 +87,7 @@ legend {
   background: var(--bg-ctrl);
   border-radius: 8px;
 }
+.choices.motion {grid-template-columns: 1.4fr 1fr 1fr 1fr}
 label {
   position: relative;
   display: flex;

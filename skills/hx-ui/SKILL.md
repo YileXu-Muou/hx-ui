@@ -24,10 +24,13 @@ description: 在明确采用 HX UI（@hx/ui）的 Vue 3 管理项目中开发或
 - 详情使用 HxDetailDrawer、HxDetailCard 和 HxKvGrid。绑定 fullscreen、active-tab，footer-left 放危险操作，footer-right 放编辑和流转。附件列表由应用维护，FileAttachmentBox 只发出事件，鉴权与上传结果由宿主处理。
 - 常用条件用 HxSearchBar，多条件组合用 HxAdvancedFilter。服务端分页把条件交给接口。HxRemoteSelect 绑定标识，HxLookup 绑定整行，分页请求接收 keyword、page、pageSize、signal，返回 rows、total。树形选择与分类侧栏用 HxTreeSelect 和 HxTreePanel。
 - 从 @hx/ui/grid 导入 HxLookup、HxEditableTable。明细新增或复制要生成唯一行标识。HxImport 在本地读取 .xlsx，服务端复核数据。表单用 useFormGuard 时，加载后 markClean，保存成功才关闭，离开前等待 beforeClose。接入细节见仓库 docs/features.md。
+- 旧菜单继续用 HxMenuIcon。通用线性图标从图标中心选择，用 HxIcon 和 HxIconName，固定图标可从 @hx/ui/icons 按需导入。独立图标按钮提供可访问名称。用 html 的 data-hx-motion 同步 prefs.motion，默认跟随系统。
 
 ## 状态与验证
 
-首次请求等待时显示骨架，成功空结果才展示 HxEmpty。用 HxLoadError 反馈失败与重试。提交绑定 loading 并在处理函数防重，校验定位到中文字段、行号和原因。保存后原地回写，保留草稿、筛选、页码、滚动和当前页签。列表接口符合 items、total、page、page_size 约定时可用 useListLoad 的 silent 选项。useDetailRead 的 refresh 只刷新当前记录。删除或失权时关闭对应详情。
+首次请求等待时用 HxSkeleton，短请求用 HxLoading 的延迟显示。HxProgress 只展示真实百分比或当前阶段。HxMessage 用于短提示，批量或危险操作通过 HxConfirm 确认后再执行，取消时直接返回。具体用法见 docs/feedback.md。
+
+成功空结果才展示 HxEmpty。用 HxLoadError 反馈失败与重试。提交绑定 loading 并在处理函数防重，校验定位到中文字段、行号和原因。保存后原地回写，保留草稿、筛选、页码、滚动和当前页签。列表接口符合 items、total、page、page_size 约定时可用 useListLoad 的 silent 选项。useDetailRead 的 refresh 只刷新当前记录。删除或失权时关闭对应详情。
 
 偏好默认仅在应用内存中保存。需要持久化时由宿主按租户及账号提供 preferencesKey，切换账号重建作用域。勿持久化敏感筛选或表单原文。
 

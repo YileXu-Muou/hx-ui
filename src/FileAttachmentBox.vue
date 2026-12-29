@@ -68,7 +68,7 @@ function pick(event: Event) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  transition: all 0.14s ease;
+  transition: all var(--hx-fast,120ms) ease;
 }
 
 .hx-upload-drop:hover {

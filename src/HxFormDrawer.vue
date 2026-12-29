@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoadPhase } from './ui/loadPhase'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import HxMenuIcon from './ui/HxMenuIcon.vue'
 
@@ -164,6 +165,7 @@ onBeforeUnmount(() => {
   session++
   window.removeEventListener('keydown', onKeydown, true)
 })
+const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
 </script>
 
 <template>
@@ -249,24 +251,27 @@ onBeforeUnmount(() => {
             <div v-if="loading" class="hx-top-progress" aria-hidden="true" />
             <div class="hx-fd-inner">
               <div v-if="loading" class="hx-drawer-skel" data-testid="form-loading-skeleton" aria-busy="true">
-                <div class="hx-drawer-skel-card">
-                  <span class="hx-skel" style="width: 100px; height: 15px" />
-                  <div class="hx-drawer-skel-grid">
-                    <div v-for="i in 6" :key="i" class="hx-drawer-skel-field">
-                      <span class="hx-skel" style="width: 72px; height: 12px" />
-                      <span class="hx-skel" style="width: 100%; height: var(--field-height); border-radius: var(--radius-sm)" />
+                <span v-if="loadPhase==='slow'" role="status">仍在加载，请稍候…</span>
+                <slot v-if="loadPhase==='extended' || loadPhase==='slow'" name="skeleton">
+                  <div class="hx-drawer-skel-card">
+                    <span class="hx-skel" style="width: 100px; height: 15px" />
+                    <div class="hx-drawer-skel-grid">
+                      <div v-for="i in 6" :key="i" class="hx-drawer-skel-field">
+                        <span class="hx-skel" style="width: 72px; height: 12px" />
+                        <span class="hx-skel" style="width: 100%; height: var(--field-height); border-radius: var(--radius-sm)" />
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div class="hx-drawer-skel-card">
-                  <span class="hx-skel" style="width: 112px; height: 15px" />
-                  <div class="hx-drawer-skel-grid">
-                    <div v-for="i in 4" :key="i" class="hx-drawer-skel-field">
-                      <span class="hx-skel" style="width: 76px; height: 12px" />
-                      <span class="hx-skel" style="width: 100%; height: var(--field-height); border-radius: var(--radius-sm)" />
+                  <div class="hx-drawer-skel-card">
+                    <span class="hx-skel" style="width: 112px; height: 15px" />
+                    <div class="hx-drawer-skel-grid">
+                      <div v-for="i in 4" :key="i" class="hx-drawer-skel-field">
+                        <span class="hx-skel" style="width: 76px; height: 12px" />
+                        <span class="hx-skel" style="width: 100%; height: var(--field-height); border-radius: var(--radius-sm)" />
+                      </div>
                     </div>
                   </div>
-                </div>
+                </slot>
               </div>
               <template v-else>
                 <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="hx-fd-alert" :data-testid="errorTestId || undefined" />
@@ -321,7 +326,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   box-shadow: var(--drawer-shadow);
-  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width var(--hx-slide,220ms) cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
 }
 
@@ -395,7 +400,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: all var(--hx-fast,120ms) ease;
 }
 
 .hx-fd-icon-btn:hover {
@@ -511,11 +516,11 @@ onBeforeUnmount(() => {
 
 .hx-fd-fade-enter-active,
 .hx-fd-fade-leave-active {
-  transition: opacity 0.18s ease;
+  transition: opacity var(--hx-fade,180ms) ease;
 }
 .hx-fd-fade-enter-active .hx-fd-panel,
 .hx-fd-fade-leave-active .hx-fd-panel {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--hx-slide,220ms) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hx-fd-fade-enter-from,
 .hx-fd-fade-leave-to {

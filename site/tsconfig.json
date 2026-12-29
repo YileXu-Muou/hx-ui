@@ -1,5 +1,5 @@
 {
   "extends":"../tsconfig.json",
-  "compilerOptions":{"rootDir":"..","types":["vite/client","node"],"paths":{"@hx/ui":["../src/index.ts"],"@hx/ui/grid":["../src/grid.ts"]}},
+  "compilerOptions":{"rootDir":"..","types":["vite/client","node"],"paths":{"@hx/ui":["../src/index.ts"],"@hx/ui/icons":["../src/icons.ts"],"@hx/ui/grid":["../src/grid.ts"]}},
   "include":["./**/*.vue","./**/*.ts"]
 }

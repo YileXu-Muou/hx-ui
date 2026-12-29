@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import HxLoading from './HxLoading.vue'
 import { usePaged, type HxKey, type HxPageRequest, type HxRemoteOption } from './paged'
 
 const props = withDefaults(defineProps<{
@@ -60,7 +61,7 @@ watch(()=>props.request,()=>{ cached.value=[]; retry.value++; if (open.value) lo
       :placeholder="placeholder" :remote-method="search" :debounce="0" :loading="loading" loading-text="加载中…"
       :reserve-keyword="false" @change="emit('change',$event)" @visible-change="visibility">
       <el-option v-for="o in options" :key="o.value" :value="o.value" :label="o.label" :disabled="o.disabled" />
-      <template #empty><div class="hx-remote-empty">{{ loading ? '加载中…' : error || '暂无匹配项' }}</div></template>
+      <template #empty><div class="hx-remote-empty" style="min-height:48px"><HxLoading v-if="loading" label="正在查询" :delay="120" /><template v-else>{{ error || '暂无匹配项' }}</template></div></template>
       <template #footer>
         <div class="hx-control-line" @mousedown.prevent>
           <template v-if="error">
@@ -72,7 +73,7 @@ watch(()=>props.request,()=>{ cached.value=[]; retry.value++; if (open.value) lo
             <span>{{ page }} / {{ Math.ceil(total/pageSize) }}</span>
             <el-button link :disabled="page*pageSize>=total || loading" @click="load(page+1,keyword)">下一页</el-button>
           </template>
-          <span v-else>{{ loading ? '正在查询…' : '共 ' + total + ' 项' }}</span>
+          <span v-else-if="!loading">共 {{ total }} 项</span>
         </div>
       </template>
     </el-select>

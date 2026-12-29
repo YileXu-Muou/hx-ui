@@ -35,10 +35,15 @@ export default {plugins:[vue(),viteSingleFile()]}`)
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
-  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]'],['CoreFeatures','#features']]) {
-    const dir = example.startsWith('Grid') || example==='CoreFeatures' ? 'tests/fixtures/' : 'site/examples/'
+  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]'],['CoreFeatures','#features'],['FeedbackFlows','#feedback']]) {
+    const dir = example.startsWith('Grid') || ['CoreFeatures','FeedbackFlows'].includes(example) ? 'tests/fixtures/' : 'site/examples/'
     if (example==='CoreFeatures') {
       for (const id of ['HxSearchBar','HxAdvancedFilter','HxRemoteSelect','HxLookup','HxTreeSelect','HxTreePanel','HxEditableTable','HxImport','useFormGuard']) {
+        write('Demo'+id+'.vue',readFileSync('site/examples/'+id+'.vue'))
+      }
+    }
+    if (example==='FeedbackFlows') {
+      for (const id of ['HxIcon','HxLoading','HxSkeleton','HxProgress','HxMessage','HxConfirm','HxEmpty','HxLoadError','HxDisplayPreferences']) {
         write('Demo'+id+'.vue',readFileSync('site/examples/'+id+'.vue'))
       }
     }
@@ -77,6 +82,27 @@ createApp(App).use(ElementPlus).mount('#app')`)
       await confirm.click()
       await dialog.waitFor({state:'hidden'})
       await page.getByText('0|0|2',{exact:true}).waitFor()
+    }
+    if (example === 'FeedbackFlows') {
+      const grid=page.locator('[data-testid=grid-loading-skeleton]')
+      await grid.locator('.hx-skeleton-line').first().waitFor()
+      assert.equal(await grid.locator('.hx-skeleton-line').first().locator('.hx-skel').count(),3)
+      assert.equal(await page.locator('.hx-progress-track').evaluate(el=>el.getBoundingClientRect().height),6)
+      assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'),'100')
+      await page.getByRole('img',{name:'查询'}).waitFor()
+      await page.locator('[data-icon=sales]').waitFor()
+      await page.locator('.hx-dots').waitFor()
+      await page.locator('#finish').click()
+      await page.getByText('第一行').waitFor()
+      await page.locator('#refresh').click()
+      await page.locator('[data-testid=grid-loading-overlay]').waitFor()
+      await page.getByText('第一行').waitFor()
+      await page.locator('#open').click()
+      const skeleton=page.locator('[data-testid=form-loading-skeleton] .hx-skeleton-form')
+      await skeleton.waitFor()
+      assert.equal(await skeleton.locator('.hx-skeleton-label').count(),6)
+      await page.keyboard.press('Escape')
+      await skeleton.waitFor({state:'hidden'})
     }
     if (example === 'GridEngine') await checkGrid(page)
     if (example === 'GridPages') {

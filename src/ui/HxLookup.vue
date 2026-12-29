@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import HxLoading from './HxLoading.vue'
+import HxSkeleton from './HxSkeleton.vue'
 import HxGrid from '../HxGrid.vue'
 import type { HxColumn, HxGridApi, HxGridOptions } from '../gridModel'
 import { usePaged, type HxPageRequest } from './paged'
@@ -79,7 +81,9 @@ watch(open,v=>{ if (!v) { cancel(); api=undefined } })
         server-pagination :page="page" :page-size="pageSize" :page-sizes="[pageSize]" :total="total"
         height="min(360px,44vh)" @page-change="load($event.page)" @grid-ready="ready" @selection-change="select"
         @row-double-clicked="row=>{ if (!multiple) { draft=[row]; confirm() } }" />
-      <div v-else class="hx-remote-empty" role="status">加载中…</div>
+      <HxLoading v-else mode="overlay" label="正在查询" style="height:calc(min(360px,44vh) + 48px)">
+        <template #skeleton><HxSkeleton variant="table" :columns="columns.length" :rows="7" /></template>
+      </HxLoading>
       <div class="hx-control-line hx-lookup-draft">
         <span>已选 {{ draft.length }} 项</span>
         <el-tag v-for="row in draft" :key="id(row)" closable @close="remove(row)">{{ label(row) }}</el-tag>

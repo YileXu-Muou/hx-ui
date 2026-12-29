@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
+import HxProgress from './HxProgress.vue'
 import { readWorkbook, type HxSheet } from './xlsx'
 import { matchHeaders, previewImport, type HxImportField, type HxImportRecord, type HxMapping } from './importData'
 
@@ -85,6 +86,7 @@ async function confirm() {
             <el-option v-for="(s,i) in book.sheets" :key="i" :value="i" :label="s" />
           </el-select>
         </div>
+        <HxProgress v-if="busy || saving" :steps="['解析文件','校验数据','提交导入']" :step="busy?1:3" />
         <div v-if="sheet" class="hx-search-fields">
           <div v-for="field in fields" :key="field.key" class="hx-search-field">
             <span>{{ field.label }}{{ field.required ? ' *' : '' }}</span>
@@ -97,6 +99,7 @@ async function confirm() {
         <template v-if="preview.rows.length">
           <div class="hx-control-line">
             <strong>预览 {{ preview.rows.length }} 行</strong>
+            <span role="status">{{ invalid.length ? '请修正错误后重新选择文件' : '数据校验通过' }}</span>
             <el-checkbox v-model="invalidOnly" @change="page=1">只看错误行 ({{ invalid.length }})</el-checkbox>
           </div>
           <el-table :data="visible" border max-height="300px" empty-text="没有错误行">

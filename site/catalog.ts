@@ -5,7 +5,8 @@ const sections = {
   基础组件: [
     ['HxButton','按钮','使用 type 区分主次操作，异步提交时绑定 loading 避免重复点击。'],
     ['HxStatusTag','状态标签','tone 支持 ok、info、warn、danger 和 muted。文字同时说明状态。'],
-    ['HxMenuIcon','线性图标','通过 name 显式选取图标，size 与 stroke-width 分别控制尺寸和线宽。'],
+    ['HxIcon','通用图标','按名称选择图标，size 控制尺寸，stroke-width 调整描边。图标中心可以搜索中文名称并复制代码。'],
+    ['HxMenuIcon','菜单图标','保留原有 16 个线性菜单图标。name 使用图标下方的英文标识，size 与 stroke-width 控制尺寸和线宽。'],
     ['HxActionGroup','操作组','actions 中用 show 控制可见性，disabled 控制可用性，onClick 执行操作。'],
     ['HxPageHeader','页头','title 与 subtitle 放在左侧，默认插槽只保留一个主操作和一个次级入口。'],
     ['HxSectionCaption','分组标题','使用 title、subtitle 与 icon 标识表单或详情中的一组信息。']
@@ -28,17 +29,21 @@ const sections = {
     ['HxBatchBar','批量操作','count 为零时显示 toolbar 插槽，选中后原地显示批量操作。clear 用于取消所有选择。']
   ],
   状态反馈: [
-    ['HxLoading','加载指示','等待回复时可选 dots，默认使用旋转指示。label 说明正在处理的操作。'],
+    ['HxLoading','加载指示','保留旋转和三点两种指示。点击刷新可观察延迟显示、骨架屏和较长等待时的提示。'],
+    ['HxSkeleton','骨架屏','根据内容选择文本、卡片、表格、表单、头像或图片。可以传 widths 匹配实际列宽。'],
+    ['HxProgress','任务进度','拖动滑块改变已上传比例。下方任务没有准确百分比，只显示当前阶段，可取消和重试。'],
+    ['HxMessage','消息提示','连续点击保存会合并同一条提示。归档后可以在消息中撤销，操作仅影响示例。'],
+    ['HxConfirm','操作确认','试试普通确认和需要输入文字的批量删除。示例只显示选择结果。'],
     ['HxKpiSkeleton','指标骨架','首次请求完成前通过 count 预留指标的空间。'],
     ['HxLoadError','加载失败','message 传入具体原因，retry 触发重新请求。保留已加载的有效数据。'],
-    ['HxEmpty','空状态','只在查询成功且无数据时展示。默认插槽可放恢复操作。']
+    ['HxEmpty','空状态','区分初次无数据、无结果、无权限和加载异常，按当前原因提供恢复操作。']
   ],
   业务场景: [
     ['HxGrid','高级表格','从 @hx/ui/grid 导入，使用内置表格核心。可搜索、勾选和调整列，右键单元格可复制或导出。'],
     ['HxFormDrawer','表单抽屉','用 v-model 控制打开，submit 触发保存。试试空值校验和全屏编辑。'],
     ['HxDetailDrawer','详情抽屉','双向绑定 fullscreen 和 active-tab，底部通过 footer-left、footer-right 分配操作。'],
     ['HxSectionedFormDrawer','个性化表单','使用稳定的 layout-key 和分组 key。通过齿轮调整排序与默认展开状态。'],
-    ['HxDisplayPreferences','显示偏好','与 createPreferences 共享配色和表格密度，宿主应用负责把配色映射到 html.dark。']
+    ['HxDisplayPreferences','显示偏好','配置配色、表格密度和界面动效。宿主应用通过 html.dark 和 data-hx-motion 应用偏好。']
   ],
   查询与选择: [
     ['HxSearchBar','查询栏','常用条件放在前面。切换快捷条件或按回车发起查询，重置后恢复默认值。'],

@@ -7,6 +7,11 @@ export const DENSITY_OPTIONS = [
   { value: 'comfortable', label: '稀疏', height: 44 },
 ] as const
 export type GridDensity = typeof DENSITY_OPTIONS[number]['value']
+export const MOTION_OPTIONS = [
+  {value:'system',label:'跟随系统'}, {value:'standard',label:'标准'},
+  {value:'reduced',label:'减少'}, {value:'off',label:'关闭'},
+] as const
+export type MotionMode = typeof MOTION_OPTIONS[number]['value']
 export type ColorMode = 'light' | 'dark' | 'system'
 
 export interface ColPrefItem {
@@ -91,8 +96,13 @@ export function createPreferences(options: {
       const mode = getPref(display).page_filters?.mode
       return mode === 'dark' || mode === 'system' ? mode : 'light'
     },
+    get motion(): MotionMode {
+      const value = getPref(display).page_filters?.motion
+      return MOTION_OPTIONS.find(option=>option.value===value)?.value ?? 'system'
+    },
+    saveMotion: (motion: MotionMode) => update(display,{page_filters:{...getPref(display).page_filters,motion}}),
     saveDensity: (density: GridDensity) => update(display, { density }),
-    saveColorMode: (mode: ColorMode) => update(display, { page_filters: { mode } }),
+    saveColorMode: (mode: ColorMode) => update(display, { page_filters: { ...getPref(display).page_filters, mode } }),
     saveColPrefs: (key: string, col_prefs: ColPrefItem[]) => update(key, { col_prefs }),
     saveColWidths: (key: string, col_widths: Record<string, number>) => update(key, { col_widths }),
     resetColumns: (key: string) => update(key, { col_prefs: undefined, col_widths: undefined }),

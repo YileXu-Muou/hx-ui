@@ -24,6 +24,7 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
     <div class="palette"><div v-for="[name,key] in palette" :key="key">
       <div :style="{background:'var(--'+key+')'}"></div>{{ name }} <code>--{{ key }}</code>
     </div></div>
+    <h2>动效</h2><p>默认跟随系统。选择「减少」可以停止旋转和滑动，选择「关闭」可停用 HX 动效。应用通过 html 的 data-hx-motion 属性同步偏好。</p>
     <h2>操作层级</h2>
     <p>页头保留一个主操作，次要操作收入下拉菜单。刷新和列设置放在表格右上角，勾选后原位显示批量操作。详情底部左侧放危险操作，右侧放编辑和流转操作。</p>
     <div inert><HxButton type="primary">保存</HxButton><HxButton>取消</HxButton><HxButton type="danger" plain>删除</HxButton></div>
@@ -39,6 +40,11 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
     <h2>同步更新</h2><p>需要跟进 main 分支时运行以下命令。验证后提交 package-lock.json，其他成员和 CI 使用 npm ci 安装相同版本。</p><pre>npm update @hx/ui</pre>
     <h2>应用入口</h2><p>只在计划启用 HX 主题的应用中添加 hx-ui 类。暗色模式再添加 dark，弹窗与页面共享配色。</p><pre>{{ start }}</pre>
     <h2>使用组件</h2><p>打开任意组件复制完整的 Vue 单文件示例。例如 <a href="#HxSelect">选择器</a>、<a href="#HxFormDrawer">表单抽屉</a>。</p>
+    <h2>图标与反馈</h2>
+    <p>在<a href="#icons">图标中心</a>调好尺寸和线宽后点击复制。按名称使用 <a href="#HxIcon">HxIcon</a>，也可以直接导入单个图标。</p>
+    <pre>import { HxIcon } from '@hx/ui'
+import { Search } from '@hx/ui/icons'</pre>
+    <p>首次进入页面用<a href="#HxSkeleton">骨架屏</a>，刷新时保留内容并显示<a href="#HxLoading">加载提示</a>。已知处理量才显示<a href="#HxProgress">百分比</a>。批量操作前可以要求<a href="#HxConfirm">输入确认文字</a>，完成后用<a href="#HxMessage">消息提示</a>告知结果。区分<a href="#HxEmpty">没有结果</a>与<a href="#HxLoadError">请求失败</a>。</p>
     <h2>查询与选择</h2>
     <p>用<a href="#HxSearchBar">查询栏</a>放常用条件，在<a href="#HxAdvancedFilter">高级筛选</a>里组合规则。已知名称可用<a href="#HxRemoteSelect">远程选择</a>，需要对照多列时可用<a href="#HxLookup">弹窗选取</a>。层级数据可放在<a href="#HxTreeSelect">树形选择器</a>或<a href="#HxTreePanel">分类侧栏</a>中。</p>
     <h2>录入和保存</h2>

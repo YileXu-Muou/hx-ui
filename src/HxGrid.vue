@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useLoadPhase } from './ui/loadPhase'
+import HxSkeleton from './ui/HxSkeleton.vue'
 import { ElMessage } from 'element-plus'
 import { createHxGrid } from './gridEngine/list-grid.js'
 import {
@@ -85,6 +87,7 @@ const props = withDefaults(defineProps<{
   title?: string
   storageKey?: string
   loading?: boolean
+  refreshMode?: 'overlay' | 'bar'
   loadFailed?: boolean
   seamless?: boolean
   selectable?: boolean
@@ -105,6 +108,7 @@ const props = withDefaults(defineProps<{
   title: '',
   storageKey: '',
   loading: false,
+  refreshMode: 'overlay',
   seamless: false,
   selectable: false,
   pagination: true,
@@ -592,6 +596,21 @@ const resolvedColumnDefs = computed<HxColumn[]>(() => {
     }
   }
   return out
+})
+
+const loadPhase=useLoadPhase(()=>props.loading)
+const skeletonWidths=computed(()=>{
+  const widths:string[]=[]
+  function collect(columns:HxColumn[]) {
+    for (const col of columns) {
+      if (col.hide) continue
+      if (col.children?.length) collect(col.children)
+      else widths.push(col.flex ? 'minmax(0,'+col.flex+'fr)' : (col.width ?? 150)+'px')
+    }
+  }
+  if (typeof props.gridOptions.rowSelection==='object' && props.gridOptions.rowSelection.checkboxes) widths.push('36px')
+  collect(resolvedColumnDefs.value)
+  return widths
 })
 
 function toggleColVisible(colId: string, val: boolean) {
@@ -1105,33 +1124,17 @@ defineExpose({
       <div v-if="loading" class="hx-top-progress" aria-hidden="true" />
       <div ref="host" class="hx-grid-host" />
       <div v-if="loading && (!rowData || rowData.length === 0)" class="hx-grid-skel-overlay" data-testid="grid-loading-skeleton" aria-busy="true" aria-label="正在加载列表数据">
-        <div class="hx-grid-skel-head">
-          <span class="hx-skel" style="width: 16px; height: 16px; border-radius: 4px" />
-          <span class="hx-skel" style="width: 68%; height: 12px" />
-          <span class="hx-skel" style="width: 60%; height: 12px" />
-          <span class="hx-skel" style="width: 56%; height: 12px" />
-          <span class="hx-skel" style="width: 52%; height: 12px" />
-          <span class="hx-skel" style="width: 66%; height: 12px" />
-          <span class="hx-skel" style="width: 72%; height: 12px" />
-          <span class="hx-skel" style="width: 64%; height: 12px" />
-        </div>
-        <div v-for="n in 9" :key="n" class="hx-grid-skel-row" :style="{ height: gridPrefs.rowHeight + 'px' }">
-          <span class="hx-skel" style="width: 15px; height: 15px; border-radius: 4px" />
-          <span class="hx-skel" :style="{ width: `${52 + ((n * 17) % 34)}%`, height: '13px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${48 + ((n * 13) % 30)}%`, height: '18px', borderRadius: '99px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${45 + ((n * 11) % 30)}%`, height: '13px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${40 + ((n * 7) % 28)}%`, height: '13px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${50 + ((n * 19) % 28)}%`, height: '18px', borderRadius: '99px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${55 + ((n * 9) % 30)}%`, height: '13px', animationDelay: `${n * 0.05}s` }" />
-          <span class="hx-skel" :style="{ width: `${58 + ((n * 15) % 28)}%`, height: '13px', animationDelay: `${n * 0.05}s` }" />
-        </div>
+        <HxSkeleton v-if="loadPhase==='extended' || loadPhase==='slow'" variant="table" :rows="10"
+          :widths="skeletonWidths" :style="{'--hx-row-height':gridPrefs.rowHeight+'px'}"/>
+        <span v-if="loadPhase==='slow'" class="hx-loading-pill" role="status">正在加载列表，请稍候…</span>
       </div>
-      <div v-else-if="loading" class="hx-grid-refresh-overlay" data-testid="grid-loading-overlay" aria-busy="true">
+      <div v-else-if="loading && refreshMode==='overlay'" class="hx-grid-refresh-overlay" data-testid="grid-loading-overlay" role="status">
         <div class="hx-loading-pill">
           <span class="hx-spinner" aria-hidden="true" />
-          <span>正在加载数据…</span>
+          <span>{{ loadPhase==='slow' ? '仍在刷新，请稍候…' : '正在加载数据…' }}</span>
         </div>
       </div>
+      <span v-else-if="loadPhase==='slow'" class="hx-loading-pill hx-grid-slow" role="status">仍在刷新，请稍候…</span>
     </div>
 
     <div v-if="pagination" ref="pagerRef" class="hx-pager" :class="{ standalone: !seamless }" data-testid="hx-grid-pager">

@@ -62,7 +62,7 @@ const contentId = useId()
   color: var(--t3);
   font-size: 14px;
   margin-left: auto;
-  transition: transform .16s ease;
+  transition: transform var(--hx-slide,200ms) ease;
 }
 .hx-section-toggle[aria-expanded="true"] > .el-icon { transform: rotate(90deg); }
 .hx-section-summary {

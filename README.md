@@ -41,7 +41,7 @@ npm update @hx/ui
 
 `package.json` 跟踪 `main`，`package-lock.json` 记录实际安装的提交。首次接入时提交这两个文件，以后更新时检查锁文件里的提交并运行项目测试。其他开发者和 CI 使用 `npm ci` 复现已确认的版本。要回退，恢复之前的依赖声明和锁文件，再执行 `npm ci`。
 
-如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.3.0.tgz` 安装，文件名以实际版本为准。
+如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.4.0.tgz` 安装，文件名以实际版本为准。
 
 ### 应用入口
 
@@ -80,15 +80,24 @@ const amount = ref<number>()
 
 | 入口 | 组件与能力 |
 | --- | --- |
-| @hx/ui 基础 | HxButton、HxInput 直接导出 Element Plus 控件。另有 HxStatusTag、HxMenuIcon、HxActionGroup、HxPageHeader、HxSectionCaption |
+| @hx/ui 基础 | HxButton、HxInput 直接导出 Element Plus 控件。另有 HxStatusTag、HxIcon、HxMenuIcon、HxActionGroup、HxPageHeader、HxSectionCaption |
 | @hx/ui 表单 | HxSelect、HxDatePicker、HxMoneyInput、HxTextarea、HxField、HxFormSection、FileAttachmentBox |
-| @hx/ui 展示与反馈 | HxKpiBar、HxKvGrid、HxDetailCard、HxTableTools、HxBatchBar、HxLoading、HxKpiSkeleton、HxLoadError、HxEmpty |
+| @hx/ui 展示与反馈 | HxKpiBar、HxKvGrid、HxDetailCard、HxTableTools、HxBatchBar、HxLoading、HxSkeleton、HxKpiSkeleton、HxProgress、HxMessage、HxConfirm、HxLoadError、HxEmpty |
 | @hx/ui 场景 | HxFormDrawer、HxDetailDrawer、HxSectionedFormDrawer、HxDisplayPreferences |
 | @hx/ui 查询与选择 | HxSearchBar、HxAdvancedFilter、createFilterPredicate、HxRemoteSelect、HxTreeSelect、HxTreePanel |
 | @hx/ui 录入与保护 | HxImport、readWorkbook、matchHeaders、previewImport、useFormGuard |
+| @hx/ui/icons | 按名称导入单个 Lucide 图标，如 Search、Calendar、Printer |
 | @hx/ui/grid | HxGrid、HxLookup、HxEditableTable、fmtMoney、hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell |
 
 在 [示例目录](site/examples/) 中可以按组件名查找用法。完整的导出和类型定义见 [基础组件入口](src/index.ts) 和 [表格入口](src/grid.ts)。
+
+## 图标与操作反馈
+
+展示站的「图标中心」收录了 400 个线性图标。输入「入库」「筛选」或 search，调整尺寸和线宽，点击图标就能复制 Vue 代码。已有菜单继续使用 [HxMenuIcon](site/examples/HxMenuIcon.vue)。根据配置切换图标用 [HxIcon](site/examples/HxIcon.vue)，固定图标可以从 `@hx/ui/icons` 按需导入。
+
+列表还没有数据时可以用[骨架屏](site/examples/HxSkeleton.vue)预留位置。刷新已有记录时，给表格设置 `refresh-mode="bar"`，用户就能在等待期间继续查看列表。任务耗时较长时，用[进度条](site/examples/HxProgress.vue)显示处理阶段或真实进度。
+
+[查看图标、加载与操作反馈用法](docs/feedback.md)，包括修改动效、合并重复消息、撤销操作、批量删除确认及失败重试。
 
 ## 查询与批量录入
 
@@ -122,6 +131,7 @@ const prefs = createPreferences({ namespace: 'my-app', account: 'demo', storage:
 app.provide(preferencesKey, prefs)
 const system = matchMedia('(prefers-color-scheme: dark)')
 function applyMode() {
+  document.documentElement.dataset.hxMotion = prefs.motion
   const mode = prefs.colorMode
   document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && system.matches))
 }
