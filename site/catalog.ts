@@ -39,6 +39,19 @@ const sections = {
     ['HxDetailDrawer','详情抽屉','双向绑定 fullscreen 和 active-tab，底部通过 footer-left、footer-right 分配操作。'],
     ['HxSectionedFormDrawer','个性化表单','使用稳定的 layout-key 和分组 key。通过齿轮调整排序与默认展开状态。'],
     ['HxDisplayPreferences','显示偏好','与 createPreferences 共享配色和表格密度，宿主应用负责把配色映射到 html.dark。']
+  ],
+  查询与选择: [
+    ['HxSearchBar','查询栏','常用条件放在前面。切换快捷条件或按回车发起查询，重置后恢复默认值。'],
+    ['HxAdvancedFilter','高级筛选','按字段类型选择运算符，可要求全部条件成立或满足任意一条。'],
+    ['HxRemoteSelect','远程选择','输入关键词查询，翻页后保留已选项。示例用本地数据模拟分页接口。'],
+    ['HxLookup','弹窗选取','从 @hx/ui/grid 导入。跨页勾选后点确定回填，取消会保留上次结果。'],
+    ['HxTreeSelect','树形选择','适合在表单里按层级选择分类。搜索时只匹配已加载的节点。'],
+    ['HxTreePanel','树形侧栏','搜索分类后点选节点，右侧同步筛选。可拖动分隔线或按左右键调整宽度。']
+  ],
+  数据录入与保护: [
+    ['HxEditableTable','明细编辑','从 @hx/ui/grid 导入。双击修改数量，试试复制行、定位错误和保存失败后重试。'],
+    ['HxImport','Excel 导入','选择 .xlsx 文件，核对表头和错误行。示例在本地解析，不上传文件。'],
+    ['useFormGuard','表单保护','修改表单后按 Esc 试试离开确认。保存期间拦截重复提交，失败后保留输入。']
   ]
 }
 export const categories = Object.keys(sections)

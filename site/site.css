@@ -141,3 +141,11 @@ pre {overflow:auto; padding:22px; background:#172239; color:#e1efff; font:13px/1
   .palette {grid-template-columns:repeat(2,1fr)}.compact b,.compact span {width:auto}
   .sample>header,.source header {padding:0 14px}
 }
+.mini p[role=status] {display:none}
+:is(.HxRemoteSelect,.HxTreeSelect) .mini {width:78%;text-align:left}
+:is(.HxTreePanel,.HxSearchBar) .mini {width:460px;max-width:none;transform:scale(.56);text-align:left}
+.HxTreePanel .mini {width:560px;transform:scale(.46)}
+.HxEditableTable .mini-grid i:nth-child(10n) {background:var(--blue-soft)}
+.stage:is(.HxRemoteSelect,.HxTreeSelect) .live {width:min(420px,100%)}
+.stage:is(.HxEditableTable,.HxTreePanel,.HxSearchBar) .live {width:100%;min-width:0}
+.live p[role=status] {font-size:14px;line-height:1.6;color:var(--t2);overflow-wrap:anywhere}

@@ -41,7 +41,7 @@ npm update @hx/ui
 
 `package.json` 跟踪 `main`，`package-lock.json` 记录实际安装的提交。首次接入时提交这两个文件，以后更新时检查锁文件里的提交并运行项目测试。其他开发者和 CI 使用 `npm ci` 复现已确认的版本。要回退，恢复之前的依赖声明和锁文件，再执行 `npm ci`。
 
-如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.2.1.tgz` 安装，文件名以实际版本为准。
+如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.3.0.tgz` 安装，文件名以实际版本为准。
 
 ### 应用入口
 
@@ -84,9 +84,19 @@ const amount = ref<number>()
 | @hx/ui 表单 | HxSelect、HxDatePicker、HxMoneyInput、HxTextarea、HxField、HxFormSection、FileAttachmentBox |
 | @hx/ui 展示与反馈 | HxKpiBar、HxKvGrid、HxDetailCard、HxTableTools、HxBatchBar、HxLoading、HxKpiSkeleton、HxLoadError、HxEmpty |
 | @hx/ui 场景 | HxFormDrawer、HxDetailDrawer、HxSectionedFormDrawer、HxDisplayPreferences |
-| @hx/ui/grid | HxGrid、fmtMoney、hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell |
+| @hx/ui 查询与选择 | HxSearchBar、HxAdvancedFilter、createFilterPredicate、HxRemoteSelect、HxTreeSelect、HxTreePanel |
+| @hx/ui 录入与保护 | HxImport、readWorkbook、matchHeaders、previewImport、useFormGuard |
+| @hx/ui/grid | HxGrid、HxLookup、HxEditableTable、fmtMoney、hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell |
 
 在 [示例目录](site/examples/) 中可以按组件名查找用法。完整的导出和类型定义见 [基础组件入口](src/index.ts) 和 [表格入口](src/grid.ts)。
+
+## 查询与批量录入
+
+用[查询栏](site/examples/HxSearchBar.vue)放常用条件，偶尔使用的区间和组合规则可以放进[高级筛选](site/examples/HxAdvancedFilter.vue)。选项多时，已知名称可以[直接搜索](site/examples/HxRemoteSelect.vue)，需要对照多列信息时可以[打开表格跨页勾选](site/examples/HxLookup.vue)。
+
+录入多行数据时，可以[逐行编辑并查看合计](site/examples/HxEditableTable.vue)，也可以[从 Excel 导入](site/examples/HxImport.vue)。保存失败后保留当前输入，关闭抽屉前可用 [useFormGuard](site/examples/useFormGuard.vue) 提醒用户处理未保存的修改。
+
+[查看接入说明](docs/features.md)，包括分页接口、分类树、校验回调、Excel 文件限制和表单退出确认。
 
 ## 表格
 

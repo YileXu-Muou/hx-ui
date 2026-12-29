@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   width?: string
   loading?: boolean
   saving?: boolean
+  beforeClose?: () => boolean | Promise<boolean>
   submitText?: string
   submitTestId?: string
   testId?: string
@@ -72,7 +73,18 @@ function syncSection() {
   current.value = anchors.reverse().find(el => el.offsetTop <= panel.scrollTop + 24)?.dataset.formSection || ''
 }
 
-function close() {
+const confirming = ref(false)
+let session = 0
+async function close() {
+  if (props.saving || confirming.value) return
+  if (props.beforeClose) {
+    const token = session
+    confirming.value = true
+    try {
+      if (!await props.beforeClose() || token !== session || props.saving || !props.modelValue) return
+    } catch { return }
+    finally { if (token === session) confirming.value = false }
+  }
   fullscreen.value = false
   emit('update:modelValue', false)
   emit('cancel')
@@ -95,17 +107,25 @@ function hasVisiblePopper(): boolean {
 
 function onKeydown(ev: KeyboardEvent) {
   if (!props.modelValue) return
+  const saveKey = (ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's'
+  if (!saveKey && ev.key !== 'Escape') return
+  if (confirming.value) {
+    if (saveKey) ev.preventDefault()
+    return
+  }
   if (props.layoutOpen) {
     if (ev.key === 'Escape') {
       ev.stopImmediatePropagation()
       emit('dismissLayout')
     }
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's') ev.preventDefault()
+    if (saveKey) ev.preventDefault()
     return
   }
-  // 展开编辑时，Esc 只收起文本，保存快捷键不能提交外层表单。
-  if (document.querySelector('.hx-ta-dialog')) {
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's') ev.preventDefault()
+  // 弹窗和单元格编辑器先处理自己的快捷键。
+  if (ev.key === 'Escape' && ev.target instanceof Element && ev.target.closest('.hx-list-editor')) return
+  if (document.querySelector('.hx-ta-dialog') ||
+    Array.from(document.querySelectorAll('.el-overlay-dialog .el-dialog, .el-message-box')).some(el=>el.getClientRects().length)) {
+    if (saveKey) ev.preventDefault()
     return
   }
   if (ev.key === 'Escape') {
@@ -117,7 +137,7 @@ function onKeydown(ev: KeyboardEvent) {
     } else {
       close()
     }
-  } else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's') {
+  } else if (saveKey) {
     ev.preventDefault()
     ev.stopPropagation()
     if (!props.saving && !props.loading) emit('submit')
@@ -127,6 +147,8 @@ function onKeydown(ev: KeyboardEvent) {
 watch(
   () => props.modelValue,
   (open) => {
+    session++
+    confirming.value = false
     if (open) {
       current.value = ''
       window.addEventListener('keydown', onKeydown, true)
@@ -139,6 +161,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  session++
   window.removeEventListener('keydown', onKeydown, true)
 })
 </script>
@@ -200,6 +223,7 @@ onBeforeUnmount(() => {
                 class="hx-fd-icon-btn hx-fd-close-btn"
                 title="关闭 (ESC)"
                 data-testid="form-close-btn"
+                :disabled="saving || confirming"
                 @click="close"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -260,11 +284,11 @@ onBeforeUnmount(() => {
             </div>
             <div class="hx-fd-foot-right">
               <slot name="footer-right">
-                <el-button @click="close">取消</el-button>
+                <el-button :disabled="saving || confirming" @click="close">取消</el-button>
                 <el-button
                   type="primary"
                   :loading="saving"
-                  :disabled="loading"
+                  :disabled="loading || confirming"
                   :data-testid="submitTestId || undefined"
                   @click="emit('submit')"
                 >

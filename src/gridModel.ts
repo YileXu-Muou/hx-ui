@@ -254,3 +254,5 @@ export interface HxGridApi<TData = any> {
 export function getColId(def: HxColumn): string {
   return def.colId || def.field || (def.children?.length ? def.headerName || def.children.map(getColId).join('|') : '')
 }
+
+export interface HxRowError { row:number; field:string; message:string }

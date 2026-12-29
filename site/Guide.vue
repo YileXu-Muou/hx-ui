@@ -39,6 +39,10 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
     <h2>同步更新</h2><p>需要跟进 main 分支时运行以下命令。验证后提交 package-lock.json，其他成员和 CI 使用 npm ci 安装相同版本。</p><pre>npm update @hx/ui</pre>
     <h2>应用入口</h2><p>只在计划启用 HX 主题的应用中添加 hx-ui 类。暗色模式再添加 dark，弹窗与页面共享配色。</p><pre>{{ start }}</pre>
     <h2>使用组件</h2><p>打开任意组件复制完整的 Vue 单文件示例。例如 <a href="#HxSelect">选择器</a>、<a href="#HxFormDrawer">表单抽屉</a>。</p>
+    <h2>查询与选择</h2>
+    <p>用<a href="#HxSearchBar">查询栏</a>放常用条件，在<a href="#HxAdvancedFilter">高级筛选</a>里组合规则。已知名称可用<a href="#HxRemoteSelect">远程选择</a>，需要对照多列时可用<a href="#HxLookup">弹窗选取</a>。层级数据可放在<a href="#HxTreeSelect">树形选择器</a>或<a href="#HxTreePanel">分类侧栏</a>中。</p>
+    <h2>录入和保存</h2>
+    <p>在<a href="#HxEditableTable">明细表</a>中编辑和校验多行，或从 <a href="#HxImport">Excel 导入</a>。给表单抽屉接入<a href="#useFormGuard">退出确认</a>可避免误关。弹窗选取和明细表从 @hx/ui/grid 引入。</p>
     <h2>高级表格</h2><p>使用内置表格核心，无需额外安装。参考 <a href="#HxGrid">高级表格示例</a>。</p>
     <pre>import { HxGrid } from '@hx/ui/grid'</pre>
   </article>

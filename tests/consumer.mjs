@@ -1,3 +1,4 @@
+import { workbook } from '../src/gridEngine/core/grid-export.js'
 import { checkGrid } from './grid-browser.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
@@ -34,8 +35,13 @@ export default {plugins:[vue(),viteSingleFile()]}`)
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
-  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]']]) {
-    const dir = example.startsWith('Grid') ? 'tests/fixtures/' : 'site/examples/'
+  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]'],['CoreFeatures','#features']]) {
+    const dir = example.startsWith('Grid') || example==='CoreFeatures' ? 'tests/fixtures/' : 'site/examples/'
+    if (example==='CoreFeatures') {
+      for (const id of ['HxSearchBar','HxAdvancedFilter','HxRemoteSelect','HxLookup','HxTreeSelect','HxTreePanel','HxEditableTable','HxImport','useFormGuard']) {
+        write('Demo'+id+'.vue',readFileSync('site/examples/'+id+'.vue'))
+      }
+    }
     write('App.vue',readFileSync(dir+example+'.vue'))
     write('main.ts',`import {createApp} from 'vue'
 import ElementPlus from 'element-plus'
@@ -48,6 +54,30 @@ createApp(App).use(ElementPlus).mount('#app')`)
     await page.goto(pathToFileURL(join(cwd,'dist/index.html')).href)
     await page.locator(selector).first().waitFor()
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()),'#245bdb')
+    if (example === 'CoreFeatures') {
+      await page.locator('.hx-remote .el-select__wrapper').click()
+      await page.getByRole('button',{name:'重试',exact:true}).click()
+      await page.locator('.el-select-dropdown__item:visible').filter({hasText:'零号'}).click()
+      await page.getByText('0||0',{exact:true}).waitFor()
+      await page.getByText('选择数据',{exact:true}).click()
+      const dialog=page.locator('.el-dialog:visible')
+      await dialog.locator('td').filter({hasText:'一号'}).click()
+      await dialog.locator('tr[aria-selected=true]').filter({hasText:'一号'}).waitFor()
+      await dialog.locator('td').filter({hasText:'零号'}).dblclick()
+      await dialog.waitFor({state:'hidden'})
+      await page.getByText('0|0|0',{exact:true}).waitFor()
+      await page.getByText('导入 Excel',{exact:true}).click()
+      const file=workbook([['名称'],['测试']])
+      await dialog.locator('input[type=file]').setInputFiles({
+        name:'sample.xlsx',mimeType:file.type,buffer:Buffer.from(await file.arrayBuffer()),
+      })
+      const confirm=page.getByRole('button',{name:'确认导入'})
+      await confirm.click()
+      await dialog.getByText('导入失败，请重试').waitFor()
+      await confirm.click()
+      await dialog.waitFor({state:'hidden'})
+      await page.getByText('0|0|2',{exact:true}).waitFor()
+    }
     if (example === 'GridEngine') await checkGrid(page)
     if (example === 'GridPages') {
       const ids = () => page.locator('input[data-row-checkbox]').evaluateAll(nodes => nodes.map(n=>n.ariaLabel))

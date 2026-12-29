@@ -5,6 +5,6 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     lib: { entry: { index: 'src/library.ts', grid: 'src/grid.ts' }, formats: ['es'], cssFileName: 'style' },
-    rollupOptions: { external: ['vue','element-plus','@element-plus/icons-vue'] }
+    rollupOptions: { external: ['fflate','vue','element-plus','@element-plus/icons-vue'] }
   }
 })

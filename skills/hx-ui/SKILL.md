@@ -22,6 +22,8 @@ description: 在明确采用 HX UI（@hx/ui）的 Vue 3 管理项目中开发或
 - 在工具栏右侧放 HxTableTools，对接表格实例 openColumnSettings 和刷新。HxBatchBar 的 toolbar 插槽承载未选状态，选中后原位显示批量操作，clear 调用 deselectAll。同屏同一动作保留一个入口。
 - 编辑使用 HxFormDrawer、HxFormSection 和 HxField。下拉、日期、金额与多行文本分别使用 HxSelect、HxDatePicker、HxMoneyInput 和 HxTextarea。按业务设置精度和负数下限。需要个性化布局时用 HxSectionedFormDrawer，保留稳定的 layout-key 和分组 key。
 - 详情使用 HxDetailDrawer、HxDetailCard 和 HxKvGrid。绑定 fullscreen、active-tab，footer-left 放危险操作，footer-right 放编辑和流转。附件列表由应用维护，FileAttachmentBox 只发出事件，鉴权与上传结果由宿主处理。
+- 常用条件用 HxSearchBar，多条件组合用 HxAdvancedFilter。服务端分页把条件交给接口。HxRemoteSelect 绑定标识，HxLookup 绑定整行，分页请求接收 keyword、page、pageSize、signal，返回 rows、total。树形选择与分类侧栏用 HxTreeSelect 和 HxTreePanel。
+- 从 @hx/ui/grid 导入 HxLookup、HxEditableTable。明细新增或复制要生成唯一行标识。HxImport 在本地读取 .xlsx，服务端复核数据。表单用 useFormGuard 时，加载后 markClean，保存成功才关闭，离开前等待 beforeClose。接入细节见仓库 docs/features.md。
 
 ## 状态与验证
 

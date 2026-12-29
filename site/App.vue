@@ -119,7 +119,7 @@ onUnmounted(() => {
     </template>
     <template v-else>
       <h1>组件总览</h1>
-      <p class="lead">这里有 {{ catalog.length }} 个组件示例。点开组件就能试用，也可以直接复制 Vue 代码。</p>
+      <p class="lead">这里有 {{ catalog.length }} 个示例。点开组件就能试用，也可以直接复制 Vue 代码。</p>
       <div class="filters">
         <div class="picks"><button v-for="g in groups" :key="g" :class="{active:group===g}" @click="group=g">{{ g }}</button></div>
         <div class="layout"><button class="icon" aria-label="网格视图" :aria-pressed="!compact" @click="compact=false"><Grid/></button>
@@ -128,7 +128,7 @@ onUnmounted(() => {
       <div class="gallery" :class="{compact}">
         <a class="tile" v-for="item in examples" :key="item.id" :href="'#'+item.id">
           <div v-if="!compact" class="picture dots" :class="item.id" inert aria-hidden="true">
-            <div v-if="item.id==='HxGrid'" class="mini-grid"><i v-for="i in 12" :key="i"/></div>
+            <div v-if="['HxGrid','HxEditableTable'].includes(item.id)" class="mini-grid"><i v-for="i in 12" :key="i"/></div>
             <div v-else class="mini"><component :is="item.component"/></div>
           </div>
           <div class="caption"><b>{{ item.title }}</b><span>{{ item.id }}</span><small v-if="compact">{{ item.group }}</small><ArrowRight/></div>
