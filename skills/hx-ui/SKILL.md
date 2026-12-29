@@ -11,9 +11,9 @@ description: 在明确采用 HX UI（@hx/ui）的 Vue 3 管理项目中开发或
 
 新项目从 @hx/ui 按名导入组件。应用注册 Element Plus，依次加载 Element Plus 样式、暗色变量和 @hx/ui/style.css。仅在启用主题的应用给 html 添加 hx-ui，切换暗色时同步 dark。使用现有 CSS 变量，保留清晰的键盘焦点和错误态。
 
-以安装版本的 dist/index.d.ts、dist/grid.d.ts 及对应 .vue.d.ts 核对 API。在 hx-ui 仓库内可直接查看 site/examples/组件名.vue 和 README.md。没有组件库时说明依赖缺口，勿从公共源安装同名私有包。
+以安装版本的 dist/index.d.ts、dist/grid.d.ts 及对应 .vue.d.ts 核对 API。在 hx-ui 仓库内可直接查看 site/examples/组件名.vue 和 README.md。没有组件库时说明依赖缺口，勿用 npm 上的同名包替代本仓库。
 
-用户明确要求安装时，使用 npm install "github:YileXu-Muou/hx-ui#main" 从私有仓库安装，npm 在安装时自动构建。已跟踪 main 的项目按需运行 npm update @hx/ui，核对 package-lock.json 中的提交，验证后提交锁文件。复现已锁定版本用 npm ci。开发机和 CI 都需要仓库读取权限。
+用户明确要求安装时，使用 npm install "github:YileXu-Muou/hx-ui#main" 从 GitHub 公开仓库安装，npm 会自动构建。安装和更新无需 GitHub 凭据或 SSH 密钥。已跟踪 main 的项目按需运行 npm update @hx/ui，核对 package-lock.json 中的提交，验证后提交锁文件。复现已锁定版本用 npm ci。
 
 ## 页面组合
 

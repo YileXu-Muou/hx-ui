@@ -21,7 +21,7 @@ npm run dev
 
 ## 在项目中使用
 
-`@hx/ui` 从 GitHub 私有仓库安装。开发机和 CI 都需要该仓库的读取权限、Git 和可用的 SSH 密钥。以下命令在使用组件的项目根目录执行。
+HX UI 的源码托管在 [GitHub 公开仓库](https://github.com/YileXu-Muou/hx-ui)。安装和更新只需 Git 和 npm，无需登录 GitHub 或配置 SSH 密钥。以下命令在使用组件的项目根目录执行。
 
 ### 首次安装
 
