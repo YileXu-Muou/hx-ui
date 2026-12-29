@@ -34,7 +34,7 @@ const sections = {
     ['HxEmpty','空状态','只在查询成功且无数据时展示。默认插槽可放恢复操作。']
   ],
   业务场景: [
-    ['HxGrid','高级表格','从 @hx/ui/grid 导入，复用 Element Plus。可搜索、勾选、调整列并打开详情。'],
+    ['HxGrid','高级表格','从 @hx/ui/grid 导入，使用内置表格核心。可搜索、勾选和调整列，右键单元格可复制或导出。'],
     ['HxFormDrawer','表单抽屉','用 v-model 控制打开，submit 触发保存。试试空值校验和全屏编辑。'],
     ['HxDetailDrawer','详情抽屉','双向绑定 fullscreen 和 active-tab，底部通过 footer-left、footer-right 分配操作。'],
     ['HxSectionedFormDrawer','个性化表单','使用稳定的 layout-key 和分组 key。通过齿轮调整排序与默认展开状态。'],

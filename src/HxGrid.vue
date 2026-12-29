@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Filter } from '@element-plus/icons-vue'
+import { createHxGrid } from './gridEngine/list-grid.js'
 import {
-  cellValue, filterValue, getColId, queryRows,
-  type HxColumn, type HxGridOptions, type SetFilterModel,
+  getColId, type GridQueryPayload, type HxGridApi, type HxColumn, type HxGridOptions, type SetFilterModel,
 } from './gridModel'
 import {
   usePreferences,
@@ -13,22 +12,6 @@ import {
   DENSITY_OPTIONS,
   type SetFilterPrefEntry,
 } from './preferences'
-
-export interface GridQueryPayload {
-  gridFilters: string
-  filterModel: SetFilterModel
-  sortBy: string
-  sortDir: '' | 'asc' | 'desc'
-}
-
-export interface HxGridApi {
-  getSelectedRows: () => any[]
-  deselectAll: () => void
-  getQuery: () => GridQueryPayload
-  setFilterValues: (field: string, values: (string | null)[] | null) => void
-  getFilterModel: () => SetFilterModel
-  clearFilters: () => void
-}
 
 export interface PageFilterChip {
   key: string
@@ -152,11 +135,9 @@ const staffDisplayName = computed(() =>
 const localPage = ref(1)
 const localPageSize = ref(props.pageSize || 20)
 
-const queriedRows = computed(() => props.serverPagination ? props.rowData
-  : queryRows(props.rowData, defMap.value, activeModel.value, sortBy.value, sortDir.value))
-
+const filteredTotal = ref(props.rowData.length)
 const displayTotal = computed(() =>
-  props.serverPagination ? Number(props.total || 0) : queriedRows.value.length,
+  props.serverPagination ? Number(props.total || 0) : filteredTotal.value,
 )
 const currentPage = computed(() =>
   props.serverPagination ? Math.max(1, Number(props.page || 1)) : localPage.value,
@@ -164,12 +145,14 @@ const currentPage = computed(() =>
 const currentPageSize = computed(() =>
   props.serverPagination ? Math.max(1, Number(props.pageSize || 20)) : localPageSize.value,
 )
-const displayRows = computed(() => {
-  const rows = queriedRows.value
-  if (!props.pagination || props.serverPagination) return rows
-  const start = (localPage.value - 1) * localPageSize.value
-  return rows.slice(start, start + localPageSize.value)
-})
+function pageRows(rows: any[]) {
+  filteredTotal.value = rows.length
+  if (!props.pagination) return rows
+  const size = localPageSize.value
+  localPage.value = Math.min(localPage.value, Math.max(1, Math.ceil(rows.length / size)))
+  const start = (localPage.value - 1) * size
+  return rows.slice(start, start + size)
+}
 
 function onPageChange(nextPage: number) {
   if (props.serverPagination) {
@@ -395,6 +378,7 @@ watch(
     activeModel.value = {}
     sortBy.value = sortDir.value = ''
     deselectAll()
+    syncQuery()
     nextTick(applySavedDefaultsIfNeeded)
   },
 )
@@ -433,21 +417,26 @@ const filteredColItems = computed(() => {
     .filter((item) => !kw || item.label.toLowerCase().includes(kw) || item.colId.toLowerCase().includes(kw))
 })
 
-watch(displayTotal, (len) => {
-  if (!props.serverPagination) {
-    localPage.value = Math.min(localPage.value, Math.max(1, Math.ceil(len / localPageSize.value)))
+const leafDefs = computed(() => {
+  const map = new Map<string, HxColumn>()
+  function collect(columns: HxColumn[]) {
+    for (const col of columns) {
+      if (col.children?.length) collect(col.children)
+      else map.set(getColId(col), col)
+    }
   }
+  collect(resolvedColumnDefs.value)
+  return map
 })
-
 const fieldLabels = computed(() => Object.fromEntries(
-  [...defMap.value].map(([key, def]) => [key, def.headerName || key]),
+  [...leafDefs.value].map(([key, def]) => [key, def.headerName || key]),
 ))
 
 const filterableColumns = computed(() =>
   colPrefs.value
     .map((pref) => {
       const def = defMap.value.get(pref.colId)
-      if (!def || def.filter === false) return null
+      if (!def || def.children?.length || def.filter === false) return null
       return {
         colId: pref.colId,
         label: def.headerName || pref.colId,
@@ -461,7 +450,7 @@ const sortableColumns = computed(() =>
   colPrefs.value
     .map((pref) => {
       const def = defMap.value.get(pref.colId)
-      if (!def || def.sortable === false) return null
+      if (!def || def.children?.length || def.sortable === false) return null
       return {
         colId: pref.colId,
         label: def.headerName || pref.colId,
@@ -534,8 +523,10 @@ function getCandidateOptions(colId: string): { value: string; label: string }[] 
   const seen = new Set<string>()
   const out: { value: string; label: string }[] = []
   let hasBlank = false
-  for (const row of props.rowData || []) {
-    const raw = cellValue(row, def)
+  for (const [rowIndex, row] of props.rowData.entries()) {
+    const raw = gridApi
+      ? gridApi.getCellValue({ rowNode: { data: row, rowIndex }, colKey: colId })
+      : row[def.field || colId]
     if (raw === null || raw === undefined || raw === '') {
       hasBlank = true
       continue
@@ -564,16 +555,31 @@ function getCandidateOptions(colId: string): { value: string; label: string }[] 
 
 const resolvedColumnDefs = computed<HxColumn[]>(() => {
   const out: HxColumn[] = []
+  if (props.selectable && !(typeof props.gridOptions.rowSelection === 'object' && props.gridOptions.rowSelection?.checkboxes)) {
+    out.push({
+      colId: '_sel', headerName: '', width: 36, minWidth: 36, maxWidth: 36, pinned: 'left',
+      checkboxSelection: true, headerCheckboxSelection: true, filter: false, sortable: false,
+      resizable: false, suppressMovable: true, suppressSizeToFit: true, align: 'center',
+    })
+  }
   for (const pref of colPrefs.value) {
-    if (!pref.visible) continue
     const raw = defMap.value.get(pref.colId)
     if (!raw) continue
     const cloned: HxColumn = { ...raw }
-    delete cloned.hide
+    if (cloned.children?.length) {
+      if (!pref.visible) continue
+      const pinGroup = (column: HxColumn): HxColumn => column.children?.length
+        ? { ...column, children: column.children.map(pinGroup) }
+        : { ...column, pinned: 'left' }
+      out.push(pref.pinned === 'left' ? pinGroup(cloned) : cloned)
+      continue
+    }
+    cloned.hide = !pref.visible
     cloned.pinned = pref.pinned === 'left' ? 'left' : raw.pinned === 'right' ? 'right' : undefined
     const savedW = colWidths.value[pref.colId]
     if (typeof savedW === 'number' && savedW >= 48) {
       cloned.width = savedW
+      delete cloned.flex
     }
     out.push(cloned)
   }
@@ -587,12 +593,6 @@ const resolvedColumnDefs = computed<HxColumn[]>(() => {
   }
   return out
 })
-
-function GridCell({ row, column }: { row: any; column: HxColumn }) {
-  const value = cellValue(row, column)
-  if (column.cellRenderer) return column.cellRenderer({ data: row, value, colDef: column })
-  return String(value ?? '')
-}
 
 function toggleColVisible(colId: string, val: boolean) {
   const target = colPrefs.value.find((p) => p.colId === colId)
@@ -737,9 +737,7 @@ function applyFilterAndSortToGrid(
   emitQuery: boolean,
 ) {
   const visibleFilterable = new Set(
-    colPrefs.value
-      .filter((p) => p.visible && defMap.value.get(p.colId)?.filter !== false)
-      .map((p) => p.colId),
+    [...leafDefs.value].filter(([, def]) => !def.hide && def.filter !== false).map(([id]) => id),
   )
   const validFilters: SetFilterModel = {}
   for (const [k, v] of Object.entries(filtersMap)) {
@@ -747,7 +745,7 @@ function applyFilterAndSortToGrid(
     validFilters[k] = { filterType: 'set', values: [...v.values] }
   }
 
-  const validSort = sortPref && defMap.value.has(sortPref.sortBy) && defMap.value.get(sortPref.sortBy)?.sortable !== false
+  const validSort = sortPref && leafDefs.value.has(sortPref.sortBy) && leafDefs.value.get(sortPref.sortBy)?.sortable !== false
     ? sortPref
     : null
 
@@ -755,6 +753,7 @@ function applyFilterAndSortToGrid(
   sortBy.value = validSort?.sortBy || ''
   sortDir.value = validSort?.sortDir || ''
   localPage.value = 1
+  syncQuery()
   if (emitQuery) emit('query-change', buildPayload())
 }
 
@@ -857,40 +856,19 @@ async function clearDefaultFilters() {
   }
 }
 
-// Keep selection scoped to the current page and return fresh data after row replacement.
-const selectedKeys = ref(new Set<number | string>())
-function rowKey(row: any) {
-  const id = props.gridOptions.getRowId?.({ data: row }) ?? row.id
-  if (id == null) throw new Error('可勾选的表格需要唯一的行 id 或 getRowId')
-  return id
+const host = ref<HTMLElement>()
+let gridApi: HxGridApi | undefined
+
+function getSelectedRows() {
+  return gridApi?.getSelectedRows() ?? []
 }
-function getSelectedRows(): any[] {
-  return displayRows.value.filter(row => selectedKeys.value.has(rowKey(row)))
-}
-function updateSelection(rows: any[]) {
-  selectedKeys.value = new Set(rows.map(rowKey))
-  emit('selection-change', [...rows])
-}
-function toggleRow(row: any) {
-  const key = rowKey(row)
-  if (selectedKeys.value.has(key)) selectedKeys.value.delete(key)
-  else selectedKeys.value.add(key)
-  emit('selection-change', getSelectedRows())
-}
+
 function deselectAll() {
-  updateSelection([])
+  gridApi?.deselectAll()
 }
-watch([displayRows, () => props.selectable], ([, selectable], [previous]) => {
-  if (!selectedKeys.value.size) return
-  const rows = selectable ? getSelectedRows() : []
-  const oldRows = previous.filter(row => selectedKeys.value.has(rowKey(row)))
-  // A parent may pass a fresh array on every render, including after selection-change.
-  if (rows.length !== selectedKeys.value.size || rows.some((row, i) => row !== oldRows[i])) {
-    updateSelection(rows)
-  }
-})
 
 function buildPayload(): GridQueryPayload {
+  if (gridApi) readQuery(gridApi)
   const cleanModel: SetFilterModel = {}
   for (const [k, v] of Object.entries(activeModel.value || {})) {
     if (v && v.filterType === 'set' && Array.isArray(v.values)) {
@@ -911,18 +889,20 @@ function queryChanged() {
   emit('query-change', buildPayload())
 }
 
-function toggleSort(field: string) {
-  const current = sortBy.value === field ? sortDir.value : ''
-  sortDir.value = current === 'asc' ? 'desc' : current === 'desc' ? '' : 'asc'
-  sortBy.value = sortDir.value ? field : ''
-  queryChanged()
+function syncQuery() {
+  if (!gridApi) return
+  gridApi.setFilterModel(activeModel.value)
+  gridApi.applyColumnState({ state: gridApi.getColumnState().map(({ colId }) => ({
+    colId, sort: colId === sortBy.value && sortDir.value ? sortDir.value : null,
+  })) })
 }
 
-function onColumnResized(width: number, _old: number, column: { columnKey: string }) {
-  const id = column.columnKey
-  if (!id || INTERNAL_COL_IDS.has(id)) return
-  colWidths.value[id] = Math.max(48, Math.round(width))
-  saveWidths()
+function readQuery(api: HxGridApi) {
+  const model = api.getFilterModel()
+  if (stableStringify(model) !== stableStringify(activeModel.value)) activeModel.value = model
+  const sorted = api.getColumnState().find(state => state.sort)
+  sortBy.value = sorted?.colId ?? ''
+  sortDir.value = sorted?.sort ?? ''
 }
 
 function removeFilter(field: string) {
@@ -931,6 +911,7 @@ function removeFilter(field: string) {
 
 function clearSort() {
   sortBy.value = sortDir.value = ''
+  syncQuery()
   queryChanged()
 }
 
@@ -942,37 +923,88 @@ function clearFilters() {
 function setFilterValues(field: string, values: (string | null)[] | null) {
   const next = { ...activeModel.value }
   if (!values?.length) delete next[field]
-  else next[field] = { filterType: 'set', values: values.map(filterValue) }
+  else next[field] = { filterType: 'set', values: values.map(value => value == null || value === '' ? null : String(value)) }
   activeModel.value = next
+  gridApi?.setFilterModel(next)
   queryChanged()
 }
 
-const filterField = ref('')
-const filterSearch = ref('')
-const filterDraft = ref<(string | null)[]>([])
-const headerValues = computed(() => {
-  const field = filterField.value
-  const def = defMap.value.get(field)
-  if (!def) return []
-  const values = new Set(activeModel.value[field]?.values)
-  for (const row of props.rowData) values.add(filterValue(cellValue(row, def)))
-  const search = filterSearch.value.trim().toLowerCase()
-  return [...values].filter(v => (v ?? '空白').toLowerCase().includes(search))
+onMounted(() => {
+  const api = createHxGrid(host.value!, {
+    headerHeight: 38,
+    suppressRowClickSelection: true,
+    overlayNoRowsTemplate: '暂无匹配记录',
+    ...(props.selectable ? { rowSelection: 'multiple' as const, getRowId: ({ data }: { data: any }) => data.id } : {}),
+    ...props.gridOptions,
+    defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: 72, ...props.gridOptions.defaultColDef },
+    rowHeight: gridPrefs.rowHeight,
+    title: props.title || props.gridOptions.title,
+    columnDefs: resolvedColumnDefs.value,
+    rowData: props.rowData,
+    serverPagination: props.serverPagination,
+    pageRows,
+    onSelectionChanged(event) {
+      emit('selection-change', event.api.getSelectedRows())
+      props.gridOptions.onSelectionChanged?.(event)
+    },
+    onRowDoubleClicked(event) {
+      emit('row-double-clicked', event.data)
+      props.gridOptions.onRowDoubleClicked?.(event)
+    },
+    onFilterChanged(event) {
+      readQuery(event.api)
+      queryChanged()
+      props.gridOptions.onFilterChanged?.(event)
+    },
+    onSortChanged(event) {
+      readQuery(event.api)
+      queryChanged()
+      props.gridOptions.onSortChanged?.(event)
+    },
+    onColumnResized(event) {
+      if (event.finished && props.storageKey) {
+        for (const state of event.api.getColumnState()) {
+          if (event.column && state.colId !== event.column.getColId()) continue
+          if (!INTERNAL_COL_IDS.has(state.colId) && state.width && state.width >= 48) {
+            colWidths.value[state.colId] = Math.round(state.width)
+          }
+        }
+        saveWidths()
+      }
+      props.gridOptions.onColumnResized?.(event)
+    },
+  })
+  gridApi = Object.assign(api, { getQuery: buildPayload, setFilterValues, clearFilters })
+  readQuery(api)
+  props.gridOptions.onGridReady?.({ api })
+  emit('grid-ready', { api })
+  nextTick(applySavedDefaultsIfNeeded)
+})
+onBeforeUnmount(() => {
+  gridApi?.destroy()
+  gridApi = undefined
 })
 
-function openFilter(field: string) {
-  filterSearch.value = ''
-  filterDraft.value = [...(activeModel.value[field]?.values || [])]
-  filterField.value = field
-}
-
-const gridApi: HxGridApi = {
-  getSelectedRows, deselectAll, getQuery: buildPayload, setFilterValues, clearFilters,
-  getFilterModel: () => buildPayload().filterModel,
-}
-onMounted(() => {
-  emit('grid-ready', { api: gridApi })
-  nextTick(applySavedDefaultsIfNeeded)
+watch(() => props.rowData.slice(), rows => {
+  if (!gridApi) return
+  const before = getSelectedRows()
+  gridApi.setGridOption('rowData', rows)
+  const after = getSelectedRows()
+  if (after.length && before.length === after.length && after.some((row, i) => before[i] !== row)) {
+    emit('selection-change', after)
+  }
+})
+watch(resolvedColumnDefs, defs => {
+  if (!gridApi) return
+  const sorted = new Map(gridApi.getColumnState().map(s => [s.colId, s.sort]))
+  gridApi.setGridOption('columnDefs', defs.map(d => ({ ...d, sort: sorted.get(getColId(d)) ?? d.sort })))
+  readQuery(gridApi)
+})
+watch(() => props.gridOptions.pinnedTopRowData, rows => gridApi?.setGridOption('pinnedTopRowData', rows))
+watch(() => props.gridOptions.pinnedBottomRowData, rows => gridApi?.setGridOption('pinnedBottomRowData', rows))
+watch(() => gridPrefs.rowHeight, height => gridApi?.setGridOption('rowHeight', height))
+watch([localPage, localPageSize, () => props.pagination, () => props.serverPagination], () => {
+  gridApi?.setGridOption('serverPagination', props.serverPagination)
 })
 
 watch(
@@ -1071,70 +1103,7 @@ defineExpose({
 
     <div ref="frameRef" class="hx-grid-frame" :aria-busy="loading" :class="{ 'hide-empty': loading || loadFailed }" :style="{ height: resolvedFrameHeight }">
       <div v-if="loading" class="hx-top-progress" aria-hidden="true" />
-      <el-table
-        :data="displayRows" height="100%" border
-        :aria-label="title || '数据表格'"
-        :empty-text="gridOptions.overlayNoRowsTemplate || '暂无匹配记录'"
-        :row-style="{ height: gridPrefs.rowHeight + 'px' }"
-        :header-row-style="{ height: (gridOptions.headerHeight || 38) + 'px' }"
-        @row-dblclick="(row: any) => emit('row-double-clicked', row)"
-        @header-dragend="onColumnResized"
-      >
-        <el-table-column v-if="selectable" fixed="left" width="40" align="center" :resizable="false">
-          <template #header>
-            <input type="checkbox" aria-label="全选当前页" :disabled="!displayRows.length"
-              :checked="!!displayRows.length && selectedKeys.size === displayRows.length"
-              :indeterminate="selectedKeys.size > 0 && selectedKeys.size < displayRows.length"
-              @change="selectedKeys.size === displayRows.length ? deselectAll() : updateSelection(displayRows)" />
-          </template>
-          <template #default="{ row, $index }">
-            <input v-if="$index >= 0" type="checkbox" data-row-checkbox :aria-label="'选择行 ' + rowKey(row)"
-              :checked="selectedKeys.has(rowKey(row))" @change="toggleRow(row)" />
-          </template>
-        </el-table-column>
-        <el-table-column v-for="col in resolvedColumnDefs" :key="getColId(col)"
-          :column-key="getColId(col)" :prop="col.field" :label="col.headerName"
-          :fixed="col.pinned" :align="col.align" :resizable="col.resizable !== false"
-          :width="col.width" :min-width="col.minWidth || 120">
-          <template #header>
-            <div class="hx-grid-head">
-              <button v-if="col.sortable !== false" type="button" :aria-label="'排序 ' + fieldLabels[getColId(col)]"
-                :class="{ active: sortBy === getColId(col) }" @click="toggleSort(getColId(col))">
-                {{ fieldLabels[getColId(col)] }}
-                <span aria-hidden="true">{{ sortBy !== getColId(col) ? '↕' : sortDir === 'asc' ? '↑' : '↓' }}</span>
-              </button>
-              <span v-else>{{ fieldLabels[getColId(col)] }}</span>
-              <el-popover v-if="col.filter !== false" placement="bottom-start" trigger="click" :width="230"
-                @before-enter="openFilter(getColId(col))">
-                <template #reference>
-                  <button type="button" :aria-label="'筛选 ' + fieldLabels[getColId(col)]"
-                    :class="{ active: activeModel[getColId(col)] }">
-                    <el-icon><Filter /></el-icon>
-                  </button>
-                </template>
-                <template #default="{ hide }">
-                  <div v-if="filterField === getColId(col)" class="hx-filter-panel" @keydown.esc="hide()">
-                    <el-input v-model="filterSearch" placeholder="搜索筛选值" clearable />
-                    <div class="hx-filter-options">
-                      <label v-for="value in headerValues" :key="JSON.stringify(value)">
-                        <input v-model="filterDraft" type="checkbox" :value="value" />
-                        {{ value ?? '空白' }}
-                      </label>
-                      <span v-if="!headerValues.length">暂无匹配记录</span>
-                    </div>
-                    <el-button size="small" @click="removeFilter(filterField); hide()">重置</el-button>
-                    <el-button size="small" type="primary" @click="setFilterValues(filterField, filterDraft); hide()">应用</el-button>
-                  </div>
-                </template>
-              </el-popover>
-            </div>
-          </template>
-          <!-- Element Plus probes slots at index -1 to discover nested columns. -->
-          <template #default="{ row, $index }">
-            <GridCell v-if="$index >= 0" :row="row" :column="col" />
-          </template>
-        </el-table-column>
-      </el-table>
+      <div ref="host" class="hx-grid-host" />
       <div v-if="loading && (!rowData || rowData.length === 0)" class="hx-grid-skel-overlay" data-testid="grid-loading-skeleton" aria-busy="true" aria-label="正在加载列表数据">
         <div class="hx-grid-skel-head">
           <span class="hx-skel" style="width: 16px; height: 16px; border-radius: 4px" />
@@ -1536,35 +1505,8 @@ defineExpose({
   font-weight: 600;
 }
 
-.hx-grid-frame :deep(.el-table) {
-  --el-table-header-bg-color: var(--bg-ctrl);
-  --el-table-header-text-color: var(--t2);
-  --el-table-text-color: var(--t1);
-  --el-table-border-color: var(--grid-line);
-  --el-table-row-hover-bg-color: var(--grid-hover);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.hx-grid-frame :deep(.el-table__cell) { padding: 0; }
-.hx-grid-frame :deep(.el-table__cell .cell) { padding-inline: 8px; }
-.hx-grid-head { display: flex; align-items: center; gap: 4px; }
-.hx-grid-head button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  padding: 3px 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.hx-grid-head button:hover, .hx-grid-head button.active { color: var(--blue); }
-.hx-filter-options { max-height: 220px; overflow: auto; margin: 8px 0; }
-.hx-filter-options label { display: flex; gap: 6px; padding-block: 4px; overflow-wrap: anywhere; }
-.hx-grid-frame.hide-empty :deep(.el-table__empty-block) {
-  display: none !important;
-}
+.hx-grid-host { box-sizing: border-box; width: 100%; height: 100%; }
+.hx-grid-frame.hide-empty :deep(.hx-list-empty-overlay) { display: none !important; }
 
 .hx-grid-frame {
   position: relative;

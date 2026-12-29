@@ -17,8 +17,8 @@ const columns: HxColumn[] = [
     current.value = row
     open.value = true
   })},
-  {field:'name', headerName:'商品名称', minWidth:180},
-  {field:'amount', headerName:'金额', align:'right', cellRenderer:hxMoneyCell()},
+  {field:'name', headerName:'商品名称', flex:1, minWidth:180},
+  {field:'amount', headerName:'金额', width:160, align:'right', cellRenderer:hxMoneyCell()},
   {field:'done', headerName:'交付状态', cellRenderer:hxPillCell(row => row.done
     ? { text:'已交付', tone:'ok' } : { text:'待交付', tone:'warn' })}
 ]

@@ -2,7 +2,7 @@ import { h } from 'vue'
 import HxActionGroup, { type HxActionItem } from './ui/HxActionGroup.vue'
 import type { HxColumn } from './gridModel'
 
-type Renderer = NonNullable<HxColumn['cellRenderer']>
+type Renderer = Extract<HxColumn['cellRenderer'], (...args: any[]) => unknown>
 export type HxRowActionSpec = HxActionItem
 export type HxOpTone = NonNullable<HxActionItem['tone']>
 export type HxMoneyTone = 'default' | 'primary' | 'success' | 'warn' | 'danger'

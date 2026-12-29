@@ -1,10 +1,10 @@
 # HX UI
 
-Vue 3 企业管理界面组件库。内部包名为 `@hx/ui`，使用 ESM 和 TypeScript 声明。当前版本 0.2.0。项目独立维护，不需要 ERP 源码、账号、网关或数据库。
+Vue 3 企业管理界面组件库。内部包名为 `@hx/ui`，使用 ESM 和 TypeScript 声明。当前版本 0.2.1。项目独立维护，不需要 ERP 源码、账号、网关或数据库。
 
 ## 从 0.1 升级
 
-组件和类型前缀统一为 `Hx`，样式类和相关数据属性使用 `hx-`，升级时同步修改导入、模板、样式覆盖和自动化选择器。附件组件仍为 `FileAttachmentBox`。表格改用 `HxGrid`，移除原表格包的样式导入和安装步骤。列渲染函数返回文本或 Vue VNode。旧表格引擎专有的选项和 API 不再透传，支持范围见 `HxColumn`、`HxGridOptions` 和 `HxGridApi`。
+组件和类型前缀统一为 `Hx`，样式类和相关数据属性使用 `hx-`，升级时同步修改导入、模板、样式覆盖和自动化选择器。附件组件仍为 `FileAttachmentBox`。表格改用 `HxGrid`，移除原表格包的样式导入和安装步骤。列渲染函数接受文本、HTMLElement 或 Vue VNode。普通字符串按文本显示，原来返回 HTML 字符串的渲染器请改用 DOM 或 VNode。支持范围见 `HxColumn`、`HxGridOptions` 和 `HxGridApi`。
 
 ## 查看与开发
 
@@ -25,11 +25,11 @@ npm run dev
 
 ## 接入新项目
 
-在组件库项目运行 `npm run build` 后执行 `npm pack`，或使用 verify 生成的 `artifacts/hx-ui-0.2.0.tgz`。把包复制到使用方目录后执行以下命令。包不在公共仓库发布。
+在组件库项目运行 `npm run build` 后执行 `npm pack`，或使用 verify 生成的 `artifacts/hx-ui-0.2.1.tgz`。把包复制到使用方目录后执行以下命令。包不在公共仓库发布。
 
 ```sh
 npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
-npm install ./hx-ui-0.2.0.tgz
+npm install ./hx-ui-0.2.1.tgz
 ```
 
 ```ts
@@ -71,7 +71,9 @@ const amount = ref<number>()
 
 ## 表格和账号偏好
 
-高级表格复用 Element Plus，组件、单元格函数和列类型 `HxColumn` 均从 `@hx/ui/grid` 导入。无需额外的表格包或 CSS。详见 [订单表示例](site/examples/HxGrid.vue)。服务端分页由业务侧处理 query-change、page-change 并回传 total 和当前页数据。本地模式先筛选、排序再分页。服务端模式不重复处理返回行，表头候选值来自已加载数据。勾选要求行具有稳定唯一的 id 或提供 gridOptions.getRowId。跨页选择和权限校验由应用负责。
+高级表格使用内置表格核心，组件、单元格函数和列类型 `HxColumn` 均从 `@hx/ui/grid` 导入。无需额外的表格包或 CSS。详见 [订单表示例](site/examples/HxGrid.vue)。服务端分页由业务侧处理 query-change、page-change 并回传 total 和当前页数据。本地模式先筛选、排序再分页。服务端模式不重复处理返回行，表头候选值来自已加载数据。勾选要求行具有稳定唯一的 id 或提供 gridOptions.getRowId。跨页选择和权限校验由应用负责。
+
+通过 `ref.getApi()` 或 `grid-ready` 事件取得表格实例。右键单元格可复制或导出 CSV 和 Excel，导出范围为当前显示数据与底部汇总行。勾选以当前页为限。数据超过 80 行时使用纵向虚拟滚动。列定义支持 `children`、`flex`、`editable`、`cellEditor` 和 `valueFormatter`。启用编辑时用 `gridOptions.onCellValueChanged` 或 `onCellsChanged` 处理回写，`undoRedoCellEditing: true` 开启撤销重做。业务保存和权限校验由宿主处理。表格核心来源和许可见 [NOTICE.md](NOTICE.md)。
 
 默认每个 Vue 应用使用独立内存。需要本地记忆时，在挂载前注入显式作用域。账号或租户变化时重新创建偏好和相应组件。storage 使用同步 getItem/setItem 接口，远程偏好可由应用在挂载前加载后提供自定义适配。远程同步、失败重试、冲突处理由使用方实现。
 

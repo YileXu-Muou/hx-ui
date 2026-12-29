@@ -1,3 +1,5 @@
+@import './gridEngine/style.css';
+
 html.hx-ui {
   /* HX UI · 轻盈蓝白。页面层、浮层和表单共用一个色阶。 */
   --canvas: #f6f8fb;
@@ -2096,3 +2098,95 @@ html.hx-ui.dark ::-webkit-scrollbar-thumb:hover { background: var(--t3); }
 :where(html.hx-ui) .hx-field,
 :where(html.hx-ui) [class^="hx-"],
 :where(html.hx-ui) [class^="hx-"] * { box-sizing:border-box; }
+
+/* hx-grid sets opaque cell backgrounds for pinned columns and virtual rows. */
+html.hx-ui.dark .hx-list-viewport { --hx-row-background: var(--bg); }
+html.hx-ui.dark .hx-list-odd { --hx-row-background: #1b2739; }
+html.hx-ui.dark .hx-list-viewport tr.hx-list-selected td { background: var(--blue-soft); }
+html.hx-ui.dark .hx-list-viewport .hx-list-total td { background: var(--st-pending-bg); }
+html.hx-ui.dark .hx-list-viewport tfoot td,
+html.hx-ui.dark .hx-list-viewport .hx-list-pinned-top td { background: var(--bg-ctrl); }
+html.hx-ui.dark .hx-list-sort,
+html.hx-ui.dark .hx-list-filter-toggle[aria-pressed="true"] { color: var(--blue); }
+html.hx-ui.dark .hx-list-empty-overlay,
+html.hx-ui.dark .hx-grid-filter-empty { color: var(--t3); }
+html.hx-ui.dark .hx-grid-popup,
+html.hx-ui.dark .hx-grid-popup button:not(.hx-grid-popup-primary),
+html.hx-ui.dark .hx-grid-filter-search,
+html.hx-ui.dark .hx-col-move-ghost,
+html.hx-ui.dark .hx-list-editor {
+  background: var(--bg);
+  border-color: var(--sep-s);
+  color: var(--t1);
+}
+html.hx-ui.dark .hx-list-editor {
+  -webkit-text-fill-color: var(--t1);
+  caret-color: var(--t1);
+}
+html.hx-ui.dark .hx-grid-popup button:disabled { color: var(--t3); }
+html.hx-ui.dark .hx-grid-popup button:not(:disabled):is(:hover, :focus-visible), html.hx-ui.dark .hx-grid-filter label:hover { background: var(--bg-ctrl); }
+html.hx-ui.dark .hx-grid-popup .hx-grid-popup-primary:hover { background: #3d70d6 !important; }
+/* ---------- HX grid ---------- */
+:where(html.hx-ui) .hx-list-grid {
+  background: var(--bg) !important;
+  border-color: var(--sep) !important;
+  border-radius: 0 !important;
+}
+
+:where(html.hx-ui) .server-hx-grid.seamless .hx-list-grid {
+  border: 0 !important;
+}
+
+:where(html.hx-ui) .hx-list-viewport table {
+  color: var(--t1) !important;
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+}
+
+:where(html.hx-ui) .hx-list-viewport th {
+  background: var(--bg-ctrl) !important;
+  color: var(--t2) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  border-color: var(--sep) !important;
+}
+
+:where(html.hx-ui) .hx-list-viewport td {
+  border-color: var(--grid-line) !important;
+  color: var(--t1) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(html.hx-ui) .hx-list-viewport tbody tr:hover td {
+  background: var(--grid-hover) !important;
+}
+
+:where(html.hx-ui) .hx-list-viewport th[style*="sticky"][style*="right:"],
+:where(html.hx-ui) .hx-list-viewport td[style*="sticky"][style*="right:"] {
+  border-left: 1px solid var(--sep) !important;
+  box-shadow: -6px 0 12px -10px rgba(15, 23, 42, 0.22);
+}
+
+:where(html.hx-ui) .hx-list-viewport th[style*="sticky"][style*="left:"],
+:where(html.hx-ui) .hx-list-viewport td[style*="sticky"][style*="left:"] {
+  box-shadow: 6px 0 12px -10px rgba(15, 23, 42, 0.16);
+}
+
+:where(html.hx-ui) .hx-grid-popup {
+  border: 1px solid var(--sep-s) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-md) !important;
+  font-family: var(--font) !important;
+  font-size: 12.5px !important;
+  color: var(--t1) !important;
+}
+
+:where(html.hx-ui) .hx-grid-popup .hx-grid-popup-primary {
+  background: var(--blue-solid) !important;
+  border-color: var(--blue) !important;
+  border-radius: 6px !important;
+}
+
+:where(html.hx-ui) .hx-grid-popup .hx-grid-popup-primary:hover {
+  background: var(--blue-h) !important;
+}

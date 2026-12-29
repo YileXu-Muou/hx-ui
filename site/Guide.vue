@@ -4,7 +4,7 @@ import skill from '../skills/hx-ui/SKILL.md?raw'
 defineProps<{ page:number }>()
 const palette = [['主操作','blue'],['正文','t1'],['辅助文字','t2'],['分隔线','sep'],['工作区','canvas'],['表面','bg']]
 const install = `npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
-npm install ./hx-ui-0.2.0.tgz`
+npm install ./hx-ui-0.2.1.tgz`
 const start = `import { createApp } from 'vue'
 import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
@@ -39,7 +39,7 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
     <h2>安装依赖</h2><pre>{{ install }}</pre>
     <h2>应用入口</h2><p>只在计划启用 HX 主题的应用中添加 hx-ui 类。暗色模式再添加 dark，弹窗与页面共享配色。</p><pre>{{ start }}</pre>
     <h2>使用组件</h2><p>打开任意组件复制完整的 Vue 单文件示例。例如 <a href="#HxSelect">选择器</a>、<a href="#HxFormDrawer">表单抽屉</a>。</p>
-    <h2>高级表格</h2><p>复用 Element Plus，无需额外安装。参考 <a href="#HxGrid">高级表格示例</a>。</p>
+    <h2>高级表格</h2><p>使用内置表格核心，无需额外安装。参考 <a href="#HxGrid">高级表格示例</a>。</p>
     <pre>import { HxGrid } from '@hx/ui/grid'</pre>
   </article>
   <article v-else class="guide">

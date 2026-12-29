@@ -1,3 +1,4 @@
+import { checkGrid } from './grid-browser.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +10,8 @@ import assert from 'node:assert/strict'
 const pkg = JSON.parse(readFileSync('package.json'))
 mkdirSync('artifacts',{recursive:true})
 const [packed] = JSON.parse(execFileSync('npm',['pack','--pack-destination','artifacts','--json']))
-assert(packed.files.every(f => f.path.startsWith('dist/') || ['package.json','README.md'].includes(f.path)))
+assert(packed.files.every(f => f.path.startsWith('dist/') || ['package.json','README.md','NOTICE.md'].includes(f.path)))
+assert(packed.files.some(f=>f.path==='NOTICE.md'))
 const cwd = mkdtempSync(join(tmpdir(),'hx-ui-consumer-'))
 const run = (cmd, ...args) => execFileSync(cmd,args,{cwd,stdio:'inherit'})
 const write = (file,text) => writeFileSync(join(cwd,file),text)
@@ -31,8 +33,8 @@ export default {plugins:[vue(),viteSingleFile()]}`)
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
-  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result']]) {
-    const dir = example === 'GridPages' ? 'tests/fixtures/' : 'site/examples/'
+  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]']]) {
+    const dir = example.startsWith('Grid') ? 'tests/fixtures/' : 'site/examples/'
     write('App.vue',readFileSync(dir+example+'.vue'))
     write('main.ts',`import {createApp} from 'vue'
 import ElementPlus from 'element-plus'
@@ -45,6 +47,7 @@ createApp(App).use(ElementPlus).mount('#app')`)
     await page.goto(pathToFileURL(join(cwd,'dist/index.html')).href)
     await page.locator(selector).first().waitFor()
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()),'#245bdb')
+    if (example === 'GridEngine') await checkGrid(page)
     if (example === 'GridPages') {
       const ids = () => page.locator('input[data-row-checkbox]').evaluateAll(nodes => nodes.map(n=>n.ariaLabel))
       const result = () => page.locator('#result').innerText()

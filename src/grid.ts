@@ -1,5 +1,5 @@
 export { default as HxGrid } from './HxGrid.vue'
 export { fmtMoney, hxMoneyCell, hxLinkCell, hxPillCell, hxOpsCell } from './gridHelpers'
 export type { HxMoneyTone, HxPillTone, HxOpTone, HxRowActionSpec } from './gridHelpers'
-export type { HxGridApi, GridQueryPayload, PageFilterBinding, PageFilterChip } from './HxGrid.vue'
-export type { HxColumn, HxGridOptions, SetFilterModel } from './gridModel'
+export type { PageFilterBinding, PageFilterChip } from './HxGrid.vue'
+export type { HxColumn, HxGridOptions, HxGridApi, GridQueryPayload, SetFilterModel, ColumnState, GridColumn, RowNode, CellEvent, CellValueChangedEvent } from './gridModel'

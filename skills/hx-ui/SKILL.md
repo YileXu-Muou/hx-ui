@@ -16,7 +16,7 @@ description: 在明确采用 HX UI（@hx/ui）的 Vue 3 管理项目中开发或
 ## 页面组合
 
 - 用 HxPageHeader 放一个主操作，低频操作收入次级下拉。HxButton 和 HxInput 沿用 Element Plus 接口。
-- 主列表从 @hx/ui/grid 引入 HxGrid 与 hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell。列定义类型 HxColumn 从同一入口导入，使用 seamless、唯一稳定的 storage-key 和自适应高度。服务端分页时处理 query-change、page-change 和 total。行 id 稳定唯一。
+- 主列表从 @hx/ui/grid 引入 HxGrid 与 hxMoneyCell、hxLinkCell、hxPillCell、hxOpsCell。列定义类型 HxColumn 从同一入口导入，使用 seamless、唯一稳定的 storage-key 和自适应高度。服务端分页时处理 query-change、page-change 和 total。行 id 稳定唯一。表格核心已内置，从 grid-ready 或实例 getApi() 取得 HxGridApi。开启编辑时校验批量输入、撤销和回写，导出限定在已加载的当前页及底部汇总。
 - 在工具栏右侧放 HxTableTools，对接表格实例 openColumnSettings 和刷新。HxBatchBar 的 toolbar 插槽承载未选状态，选中后原位显示批量操作，clear 调用 deselectAll。同屏同一动作保留一个入口。
 - 编辑使用 HxFormDrawer、HxFormSection 和 HxField。下拉、日期、金额与多行文本分别使用 HxSelect、HxDatePicker、HxMoneyInput 和 HxTextarea。按业务设置精度和负数下限。需要个性化布局时用 HxSectionedFormDrawer，保留稳定的 layout-key 和分组 key。
 - 详情使用 HxDetailDrawer、HxDetailCard 和 HxKvGrid。绑定 fullscreen、active-tab，footer-left 放危险操作，footer-right 放编辑和流转。附件列表由应用维护，FileAttachmentBox 只发出事件，鉴权与上传结果由宿主处理。
