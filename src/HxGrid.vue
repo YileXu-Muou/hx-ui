@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import type { HxPageSelection } from './ui/useSelection'
+import type { HxGridView } from './ui/gridViews'
+import GridViews from './ui/GridViews.vue'
 import { useLoadPhase } from './ui/loadPhase'
 import HxSkeleton from './ui/HxSkeleton.vue'
 import { ElMessage } from 'element-plus'
 import { createHxGrid } from './gridEngine/list-grid.js'
 import {
-  getColId, type GridQueryPayload, type HxGridApi, type HxColumn, type HxGridOptions, type SetFilterModel,
+  getColId, type GridQueryPayload, type RowNode, type HxGridApi, type HxColumn, type HxGridOptions, type SetFilterModel,
 } from './gridModel'
 import {
   usePreferences,
@@ -91,6 +94,9 @@ const props = withDefaults(defineProps<{
   loadFailed?: boolean
   seamless?: boolean
   selectable?: boolean
+  selection?: HxPageSelection
+  views?: boolean
+  saveViewFilters?: boolean
   pagination?: boolean
   serverPagination?: boolean
   total?: number
@@ -276,9 +282,11 @@ function buildDefaultPrefs(defs: HxColumn[]): ColPrefItem[] {
 }
 
 function loadColPrefs(defs: HxColumn[]): ColPrefItem[] {
-  const defaults = buildDefaultPrefs(defs)
-  if (!props.storageKey) return defaults
-  const saved = gridPrefs.getPref(props.storageKey)?.col_prefs
+  return mergeColumns(defs,props.storageKey ? gridPrefs.getPref(props.storageKey)?.col_prefs : undefined)
+}
+
+function mergeColumns(defs:HxColumn[], saved?:ColPrefItem[]) {
+  const defaults=buildDefaultPrefs(defs)
   if (!Array.isArray(saved) || saved.length === 0) return defaults
   const defaultMap = new Map(defaults.map((item) => [item.colId, item]))
   const result: ColPrefItem[] = []
@@ -559,7 +567,7 @@ function getCandidateOptions(colId: string): { value: string; label: string }[] 
 
 const resolvedColumnDefs = computed<HxColumn[]>(() => {
   const out: HxColumn[] = []
-  if (props.selectable && !(typeof props.gridOptions.rowSelection === 'object' && props.gridOptions.rowSelection?.checkboxes)) {
+  if ((props.selectable || props.selection) && !(typeof props.gridOptions.rowSelection === 'object' && props.gridOptions.rowSelection?.checkboxes)) {
     out.push({
       colId: '_sel', headerName: '', width: 36, minWidth: 36, maxWidth: 36, pinned: 'left',
       checkboxSelection: true, headerCheckboxSelection: true, filter: false, sortable: false,
@@ -776,6 +784,41 @@ function applyFilterAndSortToGrid(
   if (emitQuery) emit('query-change', buildPayload())
 }
 
+const systemPageSize=props.pageSize
+function captureView():HxGridView {
+  const query=buildPayload()
+  // Dragging a header or using the column menu changes the live engine directly.
+  const columns=(gridApi?.getColumnState() ?? []).map(({colId,hide,width,flex,pinned})=>({
+    colId,hide,pinned,flex,width:flex ? undefined : width,
+  }))
+  return {
+    columns,
+    groups:props.columnDefs.some(col=>col.children?.length) ? colPrefs.value.map(col=>({...col})) : undefined,
+    pageSize:currentPageSize.value,
+    filters:normalizeFilterModel(query.filterModel),
+    sort:query.sortDir ? {sortBy:query.sortBy,sortDir:query.sortDir} : null,
+    values:props.saveViewFilters ? props.pageFilters?.getValues() : undefined,
+  }
+}
+async function applyView(view?:HxGridView) {
+  userTouchedCols=userTouchedFilters=true
+  const prefs=view?.groups ?? view?.columns.map<ColPrefItem>(col=>({
+    colId:col.colId,visible:!col.hide,pinned:col.pinned==='left' ? 'left' : null,
+  }))
+  colPrefs.value=mergeColumns(props.columnDefs,prefs)
+  colWidths.value=Object.fromEntries((view?.columns ?? [])
+    .filter(col=>typeof col.width==='number' && col.width>=48)
+    .map(col=>[col.colId,col.width!]))
+  const size=view?.pageSize ?? systemPageSize
+  if (props.saveViewFilters && view?.values) props.pageFilters?.applyValues(JSON.parse(JSON.stringify(view.values)),{reload:false})
+  else if (!view) props.pageFilters?.resetValues?.()
+  // Columns must reach the engine before restoring sort and filters.
+  await nextTick()
+  if (!gridApi) return
+  if (view) gridApi.applyColumnState({state:view.columns,applyOrder:true})
+  if (size!==currentPageSize.value) onPageSizeChange(size)
+  applyFilterAndSortToGrid(normalizeFilterModel(view?.filters),view?.sort ?? null,true)
+}
 function applySavedDefaultsIfNeeded() {
   if (!props.storageKey || userTouchedFilters) return
   const stamp = `${gridPrefs.account}|${props.storageKey}|${gridPrefs.hydratedSeq}`
@@ -876,7 +919,7 @@ async function clearDefaultFilters() {
 }
 
 const host = ref<HTMLElement>()
-let gridApi: HxGridApi | undefined
+let gridApi: ReturnType<typeof createHxGrid> | undefined
 
 function getSelectedRows() {
   return gridApi?.getSelectedRows() ?? []
@@ -955,6 +998,17 @@ onMounted(() => {
     overlayNoRowsTemplate: '暂无匹配记录',
     ...(props.selectable ? { rowSelection: 'multiple' as const, getRowId: ({ data }: { data: any }) => data.id } : {}),
     ...props.gridOptions,
+    ...(props.selection ? {
+      rowSelection:typeof props.gridOptions.rowSelection==='object'
+        ? {...props.gridOptions.rowSelection,mode:'multiRow' as const} : 'multiple' as const,
+      selectedOnPage:(row:any)=>props.selection?.has(row) ?? false,
+      getRowId:({data}:{data:any})=>props.selection?.key(data) ?? data.id,
+      isRowSelectable:(node:RowNode)=>{
+        const option=props.gridOptions.rowSelection
+        const predicate=props.gridOptions.isRowSelectable ?? (typeof option==='object' ? option.isRowSelectable : undefined)
+        return !!props.selection?.selectable(node.data) && (predicate?.(node) ?? true)
+      },
+    } : {}),
     defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: 72, ...props.gridOptions.defaultColDef },
     rowHeight: gridPrefs.rowHeight,
     title: props.title || props.gridOptions.title,
@@ -963,6 +1017,11 @@ onMounted(() => {
     serverPagination: props.serverPagination,
     pageRows,
     onSelectionChanged(event) {
+      if (props.selection) {
+        const page:any[]=[]
+        event.api.forEachNodeAfterFilter(node=>page.push(node.data))
+        props.selection.replacePage(page,event.api.getSelectedRows())
+      }
       emit('selection-change', event.api.getSelectedRows())
       props.gridOptions.onSelectionChanged?.(event)
     },
@@ -1004,6 +1063,7 @@ onBeforeUnmount(() => {
   gridApi = undefined
 })
 
+watch(()=>props.selection && props.rowData.map(props.selection.has),()=>gridApi?.syncPageSelection(),{flush:'post'})
 watch(() => props.rowData.slice(), rows => {
   if (!gridApi) return
   const before = getSelectedRows()
@@ -1042,8 +1102,12 @@ watch(
   },
 )
 
+function viewport() { return host.value?.querySelector<HTMLElement>('.hx-list-viewport') }
 defineExpose({
-  getApi: () => gridApi,
+  captureView, applyView,
+  getScrollTop:()=>viewport()?.scrollTop ?? 0,
+  scrollTo:(top:number)=>viewport()?.scrollTo({top}),
+  getApi: ():HxGridApi<any>|undefined => gridApi,
   clearFilters,
   setFilterValues,
   openColumnSettings,
@@ -1064,6 +1128,7 @@ defineExpose({
 
 <template>
   <div class="server-hx-grid" :class="{ seamless }" data-testid="hx-grid-wrapper">
+    <GridViews v-if="views && storageKey" :storage-key="storageKey" :capture="captureView" @apply="applyView" />
     <div
       v-if="activeChips.length > 0 || activeSortChip"
       class="hx-active-filters"

@@ -1,3 +1,4 @@
+import type { HxViewSet } from './ui/gridViews'
 import { getCurrentInstance, inject, reactive, type App, type InjectionKey } from 'vue'
 import { ElMessage } from 'element-plus'
 
@@ -32,6 +33,7 @@ export interface DefaultSortPref {
 
 export interface UserGridPref {
   view_key: string
+  views?: HxViewSet
   col_prefs?: ColPrefItem[]
   col_widths?: Record<string, number>
   density?: string
@@ -106,6 +108,7 @@ export function createPreferences(options: {
     saveColPrefs: (key: string, col_prefs: ColPrefItem[]) => update(key, { col_prefs }),
     saveColWidths: (key: string, col_widths: Record<string, number>) => update(key, { col_widths }),
     resetColumns: (key: string) => update(key, { col_prefs: undefined, col_widths: undefined }),
+    saveGridViews: (key:string, views:HxViewSet) => update(key,{views}),
     saveFormLayout: (key: string, page_filters: Record<string, unknown>) => update(key, { page_filters }),
     saveDefaultFilters: (key: string, data: {
       defaultFilters: Record<string, SetFilterPrefEntry>

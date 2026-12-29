@@ -6,15 +6,17 @@ import { usePreferences } from '@hx/ui'
 import { categories, catalog } from './catalog'
 import IconCenter from './IconCenter.vue'
 import { categories as iconGroups } from './icons'
+import { pages } from './pages'
 import Guide from './Guide.vue'
 import { version } from '../package.json'
 
 const prefs = usePreferences()
-const nav = ['组件库','设计规范','快速开始','开发 Skill','图标中心']
+const nav = ['组件库','设计规范','快速开始','开发 Skill','图标中心','页面示例']
 const route = ref(location.hash.slice(1))
-const selected = computed(() => catalog.find(e => e.id === route.value))
-const tab = computed(() => ({ design:1, start:2, skill:3, icons:4 }[route.value] || 0))
-const links = ['overview','design','start','skill','icons']
+const pageMode=computed(()=>route.value==='pages' || route.value.startsWith('pages/'))
+const selected = computed(() => pageMode.value ? pages.find(p=>p.id===route.value) ?? pages[0] : catalog.find(e => e.id === route.value))
+const tab = computed(() => pageMode.value ? 5 : ({ design:1, start:2, skill:3, icons:4 }[route.value] || 0))
+const links = ['overview','design','start','skill','icons','pages']
 const iconGroup=ref('全部图标'), atlas=ref<InstanceType<typeof IconCenter>>()
 const query = ref(''), search = ref<HTMLInputElement>()
 const menu = ref(false), compact = ref(false), copied = ref(false)
@@ -31,7 +33,7 @@ function update() {
   route.value = location.hash.slice(1)
   menu.value = copied.value = false
   document.title = (selected.value?.title || (tab.value ? nav[tab.value] : '组件总览')) + ' · HX UI'
-  if (selected.value) {
+  if (selected.value && !pageMode.value) {
     collapsed.value.delete(selected.value.group)
     if (!examples.value.includes(selected.value)) overview()
   }
@@ -101,6 +103,9 @@ onUnmounted(() => {
         {{ name }} <small>{{ total }}</small>
       </button>
     </div>
+    <section v-else-if="pageMode" class="page-links">
+      <a v-for="p in pages" :key="p.id" :href="'#'+p.id" :class="{active:selected===p}" @click="menu=false">{{ p.title }}</a>
+    </section>
     <section v-else v-for="g in categories" :key="g">
       <button class="category" :aria-expanded="!collapsed.has(g)" @click="toggle(g)">{{ g }}<ArrowDown/></button>
       <template v-if="!collapsed.has(g)">
@@ -111,15 +116,15 @@ onUnmounted(() => {
   </aside>
   <main>
     <IconCenter v-if="tab===4" v-model:group="iconGroup" ref="atlas"/>
-    <Guide v-else-if="tab" :page="tab" />
+    <Guide v-else-if="tab && !pageMode" :page="tab" />
     <template v-else-if="selected">
       <a class="back" href="#overview"><ArrowLeft/>组件总览 <ArrowRight/> {{ selected.group }}</a>
-      <h1>{{ selected.title }} <code>{{ selected.id }}</code></h1>
+      <h1>{{ selected.title }} <code v-if="!pageMode">{{ selected.id }}</code></h1>
       <p class="lead">{{ selected.note }}</p>
       <a v-if="selected.id==='HxIcon' || selected.id==='HxMenuIcon'" class="browse-icons" href="#icons">浏览全部线性图标 <ArrowRight/></a>
       <section class="sample">
-        <header><h2>交互示例</h2><button @click="reset++"><RefreshRight/>重置示例</button></header>
-        <div :key="selected.id + reset" class="stage dots" :class="selected.id">
+        <header><h2>{{ pageMode ? '页面预览' : '交互示例' }}</h2><button @click="reset++"><RefreshRight/>重置示例</button></header>
+        <div :key="selected.id + reset" class="stage" :class="pageMode ? 'page-preview' : [selected.id,'dots']">
           <div class="live"><component :is="selected.component" /></div>
         </div>
       </section>

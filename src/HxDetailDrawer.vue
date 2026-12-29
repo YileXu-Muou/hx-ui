@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { useDrawerKeys, type HxShortcuts } from './ui/drawerKeys'
 import { useLoadPhase } from './ui/loadPhase'
-import { onBeforeUnmount, watch } from 'vue'
 import HxMenuIcon from './ui/HxMenuIcon.vue'
 
 export interface DrawerKpi {
@@ -17,6 +17,7 @@ export interface DrawerTab {
 
 const props = withDefaults(defineProps<{
   modelValue: boolean
+  shortcuts?: HxShortcuts
   fullscreen?: boolean
   category?: string
   title: string
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<{
   testId?: string
   layer?: number
 }>(), {
+  shortcuts: true,
   fullscreen: false,
   category: '',
   subtitle: '',
@@ -60,36 +62,9 @@ function toggleFullscreen() {
   emit('update:fullscreen', !props.fullscreen)
 }
 
-function onKeydown(ev: KeyboardEvent) {
-  if (!props.modelValue || ev.key !== 'Escape' || ev.defaultPrevented) return
-  if (document.querySelector('.hx-ta-dialog')) return
-  // Nested detail drawers are teleported independently of their opening order.
-  for (const el of document.querySelectorAll<HTMLElement>('[data-hx-detail-layer]')) {
-    if (Number(el.dataset.hxDetailLayer) > props.layer) return
-  }
-  if (props.layer) ev.stopImmediatePropagation()
-  ev.stopPropagation()
-  if (props.fullscreen) {
-    emit('update:fullscreen', false)
-  } else {
-    close()
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) {
-      window.addEventListener('keydown', onKeydown)
-    } else {
-      window.removeEventListener('keydown', onKeydown)
-    }
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
+const panel=useDrawerKeys(()=>props.modelValue,()=>props.shortcuts,()=>{
+  if (props.fullscreen) emit('update:fullscreen',false)
+  else close()
 })
 const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
 </script>
@@ -104,7 +79,7 @@ const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
         :style="layer ? { zIndex: 1800 + layer } : undefined"
         @click.self="close"
       >
-        <aside
+        <aside ref="panel" tabindex="-1"
           class="hx-dp-panel"
           :class="{ 'is-fullscreen': fullscreen }"
           :style="fullscreen ? undefined : { width }"

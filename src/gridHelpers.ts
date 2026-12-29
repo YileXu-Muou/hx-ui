@@ -1,3 +1,5 @@
+import { fmtMoney, type HxMoneyOptions } from './ui/format'
+export { fmtMoney } from './ui/format'
 import { h } from 'vue'
 import HxActionGroup, { type HxActionItem } from './ui/HxActionGroup.vue'
 import type { HxColumn } from './gridModel'
@@ -16,26 +18,26 @@ const MONEY_TONE_CLASS: Record<HxMoneyTone, string> = {
   danger: 'tone-danger',
 }
 
-/** 统一人民币/数值格式化：千分位 + 固定 2 位小数 */
-export function fmtMoney(v: unknown, prefix = '¥'): string {
-  const num = Number(v || 0)
-  const str = num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return prefix ? `${prefix}${str}` : str
+type MoneyCellOptions=HxMoneyOptions & {
+  tone?: HxMoneyTone | ((data: any, value: any) => HxMoneyTone)
+  bold?: boolean
+  emptyZero?: boolean
 }
-
 export function hxMoneyCell(opts?: {
   prefix?: string
   tone?: HxMoneyTone | ((data: any, value: any) => HxMoneyTone)
   bold?: boolean
   emptyZero?: boolean
-}): Renderer {
+}): Renderer
+export function hxMoneyCell(opts?: MoneyCellOptions): Renderer
+export function hxMoneyCell(opts?: MoneyCellOptions): Renderer {
   return ({ data, value }) => {
-    if (opts?.emptyZero && !Number(value || 0)) return h('span', { style: { color: 'var(--t3)' } }, '-')
+    if (opts?.emptyZero && (value == null || value === '' || Number(value) === 0)) return h('span', { style: { color: 'var(--t3)' } }, '-')
     const tone = typeof opts?.tone === 'function' ? opts.tone(data, value) : (opts?.tone || 'default')
     return h('span', {
       class: ['hx-money-cell', MONEY_TONE_CLASS[tone]],
       style: opts?.bold === false ? { fontWeight: '400' } : undefined,
-    }, fmtMoney(value, opts?.prefix))
+    }, fmtMoney(value, opts ?? {}))
   }
 }
 

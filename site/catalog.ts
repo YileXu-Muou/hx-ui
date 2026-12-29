@@ -22,6 +22,7 @@ const sections = {
     ['FileAttachmentBox','附件管理','items 由外部维护，监听 upload、remove、preview 和 download。示例仅处理内存中的文件。']
   ],
   数据展示: [
+    ['HxText','文本与复制','溢出时显示提示，可展开多行文字。传入 mask 后只显示和复制处理过的内容。'],
     ['HxKpiBar','指标栏','items 接收标签、值和语义色，loading 可切换成等高骨架。'],
     ['HxKvGrid','键值网格','items 中的零值会保留，空值显示占位符。span 设为 full 可独占一行。'],
     ['HxDetailCard','详情分组','默认插槽放明细，extra 插槽放分组操作。'],

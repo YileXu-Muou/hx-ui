@@ -107,6 +107,7 @@ function validate() {
 }
 function locate(issue:HxRowError) {
   const row=rows.value[issue.row-1]
+  if (!row) return
   const index=api.value?.getRowNode(key(row))?.rowIndex
   if (index == null || index < 0) return
   api.value?.ensureIndexVisible(index)
@@ -133,7 +134,7 @@ function reset() {
   checked.value=false
   publish()
 }
-defineExpose({getApi:()=>api.value,validate,save,reset,dirty,markClean,beforeClose:beforeExit})
+defineExpose({getApi:()=>api.value,validate,locate,save,reset,dirty,markClean,beforeClose:beforeExit})
 </script>
 <template>
   <section class="hx-edit-table">

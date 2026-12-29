@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useDrawerKeys, type HxShortcuts } from './ui/drawerKeys'
 import { useLoadPhase } from './ui/loadPhase'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import HxMenuIcon from './ui/HxMenuIcon.vue'
 
 const props = withDefaults(defineProps<{
   modelValue: boolean
+  shortcuts?: HxShortcuts
   title: string
   subtitle?: string
   category?: string
@@ -21,6 +23,7 @@ const props = withDefaults(defineProps<{
   error?: string
   layoutOpen?: boolean
 }>(), {
+  shortcuts: true,
   subtitle: '',
   category: '',
   mode: 'create',
@@ -95,76 +98,21 @@ function toggleFullscreen() {
   fullscreen.value = !fullscreen.value
 }
 
-function hasVisiblePopper(): boolean {
-  const nodes = document.querySelectorAll('.el-select__popper, .el-picker__popper')
-  for (const el of nodes) {
-    const html = el as HTMLElement
-    if (html.offsetParent !== null && getComputedStyle(html).display !== 'none' && getComputedStyle(html).visibility !== 'hidden') {
-      return true
-    }
-  }
-  return false
-}
-
-function onKeydown(ev: KeyboardEvent) {
-  if (!props.modelValue) return
-  const saveKey = (ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's'
-  if (!saveKey && ev.key !== 'Escape') return
-  if (confirming.value) {
-    if (saveKey) ev.preventDefault()
-    return
-  }
-  if (props.layoutOpen) {
-    if (ev.key === 'Escape') {
-      ev.stopImmediatePropagation()
-      emit('dismissLayout')
-    }
-    if (saveKey) ev.preventDefault()
-    return
-  }
-  // 弹窗和单元格编辑器先处理自己的快捷键。
-  if (ev.key === 'Escape' && ev.target instanceof Element && ev.target.closest('.hx-list-editor')) return
-  if (document.querySelector('.hx-ta-dialog') ||
-    Array.from(document.querySelectorAll('.el-overlay-dialog .el-dialog, .el-message-box')).some(el=>el.getClientRects().length)) {
-    if (saveKey) ev.preventDefault()
-    return
-  }
-  if (ev.key === 'Escape') {
-    if (hasVisiblePopper()) return
-    ev.stopPropagation()
-    ev.stopImmediatePropagation()
-    if (fullscreen.value) {
-      fullscreen.value = false
-    } else {
-      close()
-    }
-  } else if (saveKey) {
-    ev.preventDefault()
-    ev.stopPropagation()
-    if (!props.saving && !props.loading) emit('submit')
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    session++
-    confirming.value = false
-    if (open) {
-      current.value = ''
-      window.addEventListener('keydown', onKeydown, true)
-    } else {
-      fullscreen.value = false
-      window.removeEventListener('keydown', onKeydown, true)
-    }
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  session++
-  window.removeEventListener('keydown', onKeydown, true)
+const panel=useDrawerKeys(()=>props.modelValue,()=>props.shortcuts,()=>{
+  if (confirming.value) return
+  if (props.layoutOpen) emit('dismissLayout')
+  else if (fullscreen.value) fullscreen.value=false
+  else void close()
+},()=>{
+  if (!props.layoutOpen && !props.saving && !props.loading && !confirming.value) emit('submit')
 })
+watch(()=>props.modelValue,open=>{
+  session++
+  confirming.value=false
+  if (open) current.value=''
+  else fullscreen.value=false
+})
+onBeforeUnmount(()=>{ session++ })
 const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
 </script>
 
@@ -172,7 +120,7 @@ const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
   <Teleport to="body">
     <Transition name="hx-fd-fade">
       <div v-if="modelValue" class="hx-fd-backdrop" @click.self="close">
-        <aside
+        <aside ref="panel" tabindex="-1"
           class="hx-fd-panel"
           :class="{ 'is-fullscreen': fullscreen }"
           :style="fullscreen ? undefined : { width }"
@@ -284,7 +232,8 @@ const loadPhase=useLoadPhase(()=>props.modelValue && props.loading)
           <footer class="hx-fd-foot">
             <div class="hx-fd-foot-left">
               <slot name="footer-left">
-                <span class="hx-fd-hint">⌘ / Ctrl + S 快速保存</span>
+                <span v-if="shortcuts===true || (typeof shortcuts==='object' && (shortcuts.save==null || shortcuts.save===true))"
+                  class="hx-fd-hint">⌘ / Ctrl + S 快速保存</span>
               </slot>
             </div>
             <div class="hx-fd-foot-right">

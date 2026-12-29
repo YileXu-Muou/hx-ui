@@ -172,3 +172,16 @@ pre {overflow:auto; padding:22px; background:#172239; color:#e1efff; font:13px/1
 .HxMenuIcon .mini {width:80%}
 .mini .menu-samples {grid-template-columns:repeat(4,1fr)}
 .mini .menu-samples>div:nth-child(n+9),.mini .menu-samples :is(span,code) {display:none}
+.page-links {margin-top:18px}
+.page-preview.stage {padding:18px;display:block}
+.page-preview .live {width:100%;min-width:0}
+.page-preview .hx-batch-strip {height:auto;flex-wrap:wrap;gap:6px}
+.page-preview .p-head {flex-wrap:wrap;gap:10px}
+@media(max-width:700px) {
+  .page-preview.stage {padding:12px}
+  .page-preview .p-title {font-size:18px}
+}
+@media(min-width:961px) and (max-width:1070px) {
+  .mast .brand {width:auto;padding-left:14px}
+  .mast .find {width:140px}
+}

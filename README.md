@@ -19,6 +19,12 @@ npm run dev
 
 需要离线查看时，运行 `npm run site`，然后打开 `showcase/index.html`。示例使用本地数据，表单和附件不会提交到服务器。
 
+## 完整页面示例
+
+在展示站的「页面示例」里可以直接操作并复制整个 Vue 文件。先看[标准列表](site/pages/List.vue)，试试跨页勾选、排除部分记录、保存个人视图。需要处理复杂录入时，参考[主从表编辑](site/pages/Edit.vue)和[分组表单](site/pages/Form.vue)。
+
+[0.5.0 接入说明](docs/pages.md)列出了 8 个页面、请求和批量操作的数据格式、附件上传与取消、文本复制及键盘操作。升级时请核对金额空值，`fmtMoney(null)` 现在显示「—」，数字零仍显示「¥0.00」。原有前缀写法继续有效。
+
 ## 在项目中使用
 
 HX UI 的源码托管在 [GitHub 公开仓库](https://github.com/YileXu-Muou/hx-ui)。安装和更新只需 Git 和 npm，无需登录 GitHub 或配置 SSH 密钥。以下命令在使用组件的项目根目录执行。
@@ -41,7 +47,7 @@ npm update @hx/ui
 
 `package.json` 跟踪 `main`，`package-lock.json` 记录实际安装的提交。首次接入时提交这两个文件，以后更新时检查锁文件里的提交并运行项目测试。其他开发者和 CI 使用 `npm ci` 复现已确认的版本。要回退，恢复之前的依赖声明和锁文件，再执行 `npm ci`。
 
-如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.4.0.tgz` 安装，文件名以实际版本为准。
+如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.5.0.tgz` 安装，文件名以实际版本为准。
 
 ### 应用入口
 
@@ -165,7 +171,7 @@ app.mount('#app')
 
 ## 开发与测试
 
-新增组件时，请同步更新导出、[组件目录](site/catalog.ts)、同名示例和测试。
+构建后可用 `npm run api` 检查 0.4.0 公开接口，完整验证已包含此步骤。新增组件时，请同步更新导出、[组件目录](site/catalog.ts)、同名示例和测试。
 
 首次运行浏览器测试前，用 `npx playwright install chromium` 安装 Chromium。运行 `npm run verify` 会构建组件库和示例站，检查类型，执行单元测试，并在临时 Vue 项目中安装打包后的组件库，最后运行浏览器测试。截图和安装包保存在 `artifacts/`。单独运行 `npm test` 前请先执行 `npm run build`。
 

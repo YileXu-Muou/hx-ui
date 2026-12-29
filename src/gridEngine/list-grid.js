@@ -277,6 +277,19 @@ export function createHxGrid(host, choices) {
         selected.delete(idOf(row))
       }
     }
+    paintSelection()
+    emit('selectionChanged', { api })
+  }
+
+  // Restore only displayed rows in one pass, without feeding a page change back as a user edit.
+  function restorePageSelection() {
+    selected.clear()
+    visible.forEach((row,index) => {
+      if (options.selectedOnPage(row) && isRowSelectable(row,index)) selected.add(idOf(row,index))
+    })
+  }
+
+  function paintSelection() {
     body.querySelectorAll('tr[data-row]').forEach(tr => {
       const rowData = visible[Number(tr.dataset.row)]
       if (!rowData) return
@@ -286,7 +299,6 @@ export function createHxGrid(host, choices) {
       tr.querySelectorAll('input[data-row-checkbox]').forEach(checkbox => { checkbox.checked = active })
     })
     updateHeaderSelection()
-    emit('selectionChanged', { api })
   }
 
   function setGridOption(key, value) {
@@ -344,7 +356,7 @@ export function createHxGrid(host, choices) {
       clearRanges()
     }
     render()
-    if (selectionChanged) emit('selectionChanged', { api })
+    if (selectionChanged && !options.selectedOnPage) emit('selectionChanged', { api })
   }
 
   function applyColumnState({ state = [], applyOrder }) {
@@ -2070,18 +2082,24 @@ export function createHxGrid(host, choices) {
       menus.close()
     }
     const selectedBefore = selected.size
-    if (selectedBefore) {
+    if (selectedBefore && !options.selectedOnPage) {
       const displayed = new Set(nextRows.map((row, index) => idOf(row, index)))
       for (const id of selected) if (!displayed.has(id)) selected.delete(id)
     }
     shown = next
     visible = nextRows
+    if (options.selectedOnPage) restorePageSelection()
     renderHeaders()
     renderRows()
-    if (selectedBefore !== selected.size) emit('selectionChanged', { api })
+    if (!options.selectedOnPage && selectedBefore !== selected.size) emit('selectionChanged', { api })
   }
 
   const api = {
+    syncPageSelection() {
+      if (destroyed || !options.selectedOnPage) return
+      restorePageSelection()
+      paintSelection()
+    },
     setGridOption,
     getGridOption: key => options[key],
     isDestroyed: () => destroyed,

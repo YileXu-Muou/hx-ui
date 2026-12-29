@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import type { FormInstance } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { Setting } from '@element-plus/icons-vue'
 import { usePreferences } from '../preferences'
 import HxFormDrawer from '../HxFormDrawer.vue'
@@ -17,6 +17,9 @@ const props = defineProps<{
   loading?: boolean
   saving?: boolean
   error?: string
+  model?: Record<string,any>
+  rules?: FormRules
+  beforeReveal?: (field:string)=>void|Promise<void>
 }>()
 const open = defineModel<boolean>({ required: true })
 const drawer = ref<InstanceType<typeof HxFormDrawer>>()
@@ -70,6 +73,7 @@ async function apply() {
 
 // 使用接口返回的字段名定位，多个分组有错时一次全部展开。
 async function revealErrors(fields: string[]) {
+  if (fields.length) await props.beforeReveal?.(fields[0])
   await nextTick()
   const root: HTMLElement | undefined = form.value?.$el
   if (!root) return
@@ -82,14 +86,47 @@ async function revealErrors(fields: string[]) {
   const first = targets.find(target => target != null)
   if (first) {
     first.scrollIntoView({ block: 'center' })
-    const selector = 'input:not(:disabled), textarea:not(:disabled)'
+    const selector = 'input:not(:disabled):not([type=hidden]), textarea:not(:disabled), select:enabled, [tabindex="0"], button:enabled'
     const input = first.matches(selector) ? first : first.querySelector<HTMLElement>(selector)
     input?.focus({ preventScroll: true })
   } else {
     root.closest('.hx-fd-body')?.scrollTo(0, 0)
   }
 }
-defineExpose({ revealErrors })
+type Issues=Record<string,string>
+const issues=ref<Issues>({})
+let revision=0
+function clearErrors() {
+  revision++
+  issues.value={}
+  form.value?.clearValidate()
+}
+watch(open,clearErrors)
+watch(()=>props.model,()=>{
+  revision++
+  if (Object.keys(issues.value).length) issues.value={}
+},{deep:true,flush:'sync'})
+async function showErrors(errors:Issues) {
+  revision++
+  issues.value={...errors}
+  await revealErrors(Object.keys(errors))
+}
+async function validate() {
+  if (!form.value || !props.model) return false
+  const token=++revision
+  issues.value={}
+  try {
+    const valid=await form.value.validate()
+    return valid && token===revision && open.value
+  } catch (reason) {
+    if (token!==revision || !open.value) return false
+    const messages=Object.fromEntries(Object.entries(reason ?? {}).map(([field,items])=>
+      [field,Array.isArray(items) ? items.map(item=>item.message).join('，') : String(items)]))
+    await showErrors(Object.keys(messages).length ? messages : {'': '校验失败，请重试'})
+    return false
+  }
+}
+defineExpose({ revealErrors, validate, showErrors, clearErrors })
 </script>
 
 <template>
@@ -102,9 +139,12 @@ defineExpose({ revealErrors })
     </template>
     <template #alerts>
       <el-alert v-if="error" class="hx-fd-alert layout-alert" type="error" show-icon :title="error" :closable="false" />
+      <div v-if="Object.keys(issues).length" class="hx-edit-errors" role="alert">
+        <button v-for="(message,field) in issues" :key="field" type="button" @click="revealErrors([field])">{{ message }}</button>
+      </div>
       <slot name="alerts" />
     </template>
-    <el-form ref="form" label-position="top" class="hx-dialog-form" autocomplete="off" @submit.prevent>
+    <el-form ref="form" :model="model" :rules="rules" label-position="top" class="hx-dialog-form" autocomplete="off" @submit.prevent>
       <HxFormSection v-for="row in rows" :key="row.key" :data-form-section="row.key" tabindex="-1"
         :title="row.title || row.label" :icon="row.icon" :cols="1" collapsible :summary="row.summary"
         :collapsed="collapsed.has(row.key)" @toggle="toggle(row.key)">
@@ -121,6 +161,7 @@ defineExpose({ revealErrors })
 </template>
 
 <style scoped>
+.hx-edit-errors { padding: 10px; margin-bottom: 16px; background: var(--st-danger-bg); border-radius: 8px; }
 .layout-button { padding: 6px; font-size: 17px; color: var(--t2); }
 .layout-alert { position: sticky; top: 0; z-index: 3; margin-bottom: 12px; }
 </style>

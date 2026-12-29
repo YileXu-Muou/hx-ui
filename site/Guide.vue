@@ -40,6 +40,7 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
     <h2>同步更新</h2><p>需要跟进 main 分支时运行以下命令。验证后提交 package-lock.json，其他成员和 CI 使用 npm ci 安装相同版本。</p><pre>npm update @hx/ui</pre>
     <h2>应用入口</h2><p>只在计划启用 HX 主题的应用中添加 hx-ui 类。暗色模式再添加 dark，弹窗与页面共享配色。</p><pre>{{ start }}</pre>
     <h2>使用组件</h2><p>打开任意组件复制完整的 Vue 单文件示例。例如 <a href="#HxSelect">选择器</a>、<a href="#HxFormDrawer">表单抽屉</a>。</p>
+    <h2>完整页面</h2><p>在<a href="#pages">页面示例</a>中复制可运行的 Vue 页面。标准列表演示命名视图和跨页选择，分组表单演示异步校验。接入项目时替换本地数据和请求函数。</p>
     <h2>图标与反馈</h2>
     <p>在<a href="#icons">图标中心</a>调好尺寸和线宽后点击复制。按名称使用 <a href="#HxIcon">HxIcon</a>，也可以直接导入单个图标。</p>
     <pre>import { HxIcon } from '@hx/ui'

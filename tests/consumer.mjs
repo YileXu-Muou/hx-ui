@@ -35,8 +35,13 @@ export default {plugins:[vue(),viteSingleFile()]}`)
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
-  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]'],['CoreFeatures','#features'],['FeedbackFlows','#feedback']]) {
-    const dir = example.startsWith('Grid') || ['CoreFeatures','FeedbackFlows'].includes(example) ? 'tests/fixtures/' : 'site/examples/'
+  for(const [example,selector] of [['HxMoneyInput','.hx-money-wrap input'],['HxGrid','.hx-cell-link'],['GridPages','#result'],['GridEngine','tr[data-row]'],['CoreFeatures','#features'],['FeedbackFlows','#feedback'],['Pages','#pages']]) {
+    const dir = example.startsWith('Grid') || ['CoreFeatures','FeedbackFlows','Pages'].includes(example) ? 'tests/fixtures/' : 'site/examples/'
+    if (example==='Pages') {
+      for (const name of ['List','Tree','Detail','Overview','Form','Picker','Edit','Import']) {
+        write(name+'.vue',readFileSync('site/pages/'+name+'.vue'))
+      }
+    }
     if (example==='CoreFeatures') {
       for (const id of ['HxSearchBar','HxAdvancedFilter','HxRemoteSelect','HxLookup','HxTreeSelect','HxTreePanel','HxEditableTable','HxImport','useFormGuard']) {
         write('Demo'+id+'.vue',readFileSync('site/examples/'+id+'.vue'))
@@ -103,6 +108,33 @@ createApp(App).use(ElementPlus).mount('#app')`)
       assert.equal(await skeleton.locator('.hx-skeleton-label').count(),6)
       await page.keyboard.press('Escape')
       await skeleton.waitFor({state:'hidden'})
+    }
+    if (example === 'Pages') {
+      await page.getByText('0.00|$100.00|50.00%|7.00',{exact:true}).waitFor()
+      assert.equal(await page.locator('#pages .p-head').count(),8)
+      await page.locator('#pages input[data-row-checkbox]').nth(1).click()
+      await page.getByText('已选 1 项',{exact:true}).waitFor()
+      const local=page.locator('#local')
+      const box=local.locator('input[data-row-checkbox]').first()
+      await box.click()
+      await local.locator('.btn-next').click()
+      await local.locator('[aria-label="选择行 2"]').waitFor()
+      await box.click()
+      await local.locator('.btn-prev').click()
+      await local.getByText('本地选择 2').waitFor()
+      assert(await box.isChecked())
+      await page.locator('#round').click()
+      await page.locator('#layout').filter({hasText:/b\/left\/false\/183\|id.+a\/\/true/}).waitFor()
+      await page.locator('#open-detail').click()
+      await page.locator('#open-form').click()
+      assert.equal(await page.locator('.hx-fd-panel .hx-fd-hint').count(),0)
+      await page.keyboard.press('Control+Enter')
+      assert.equal(await page.locator('#save-count').textContent(),'1')
+      await page.keyboard.press('Escape')
+      await page.locator('#save-count').waitFor({state:'hidden'})
+      assert(await page.locator('#open-form').evaluate(el=>el===document.activeElement))
+      await page.keyboard.press('Escape')
+      await page.locator('#open-form').waitFor({state:'hidden'})
     }
     if (example === 'GridEngine') await checkGrid(page)
     if (example === 'GridPages') {
