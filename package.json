@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev":"vite site --host 127.0.0.1 --config site/vite.config.ts",
+    "prepare":"npm run build",
     "build":"vite build && vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly --outDir dist",
     "site":"vue-tsc -p site/tsconfig.json --noEmit && vite build site --config site/vite.config.ts",
     "test":"node --test --test-concurrency=1 tests/*.test.mjs",

@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 
 const pkg = JSON.parse(readFileSync('package.json'))
 mkdirSync('artifacts',{recursive:true})
-const [packed] = JSON.parse(execFileSync('npm',['pack','--pack-destination','artifacts','--json']))
+// verify has built dist already. Keep prepare output out of the JSON stream.
+const [packed] = JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--pack-destination','artifacts','--json']))
 assert(packed.files.every(f => f.path.startsWith('dist/') || ['package.json','README.md','NOTICE.md'].includes(f.path)))
 assert(packed.files.some(f=>f.path==='NOTICE.md'))
 const cwd = mkdtempSync(join(tmpdir(),'hx-ui-consumer-'))

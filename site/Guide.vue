@@ -3,8 +3,7 @@ import { HxDisplayPreferences, HxStatusTag, HxButton } from '@hx/ui'
 import skill from '../skills/hx-ui/SKILL.md?raw'
 defineProps<{ page:number }>()
 const palette = [['主操作','blue'],['正文','t1'],['辅助文字','t2'],['分隔线','sep'],['工作区','canvas'],['表面','bg']]
-const install = `npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
-npm install ./hx-ui-0.2.1.tgz`
+const install = 'npm install "github:YileXu-Muou/hx-ui#main"'
 const start = `import { createApp } from 'vue'
 import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
@@ -35,8 +34,9 @@ createApp(App).use(ElementPlus, { locale: zhCn }).mount('#app')`
   </article>
   <article v-else-if="page===2" class="guide">
     <h1>快速开始</h1>
-    <p class="lead">使用 Vue 3 和 Element Plus 的项目可直接安装本地构建包。</p>
-    <h2>安装依赖</h2><pre>{{ install }}</pre>
+    <p class="lead">在 Vue 3 和 Element Plus 项目中直接从 GitHub 安装。开发机和 CI 都需要有权读取私有仓库的 SSH 密钥。</p>
+    <h2>首次安装</h2><p>在项目根目录执行，npm 会自动构建组件库。</p><pre>{{ install }}</pre>
+    <h2>同步更新</h2><p>需要跟进 main 分支时运行以下命令。验证后提交 package-lock.json，其他成员和 CI 使用 npm ci 安装相同版本。</p><pre>npm update @hx/ui</pre>
     <h2>应用入口</h2><p>只在计划启用 HX 主题的应用中添加 hx-ui 类。暗色模式再添加 dark，弹窗与页面共享配色。</p><pre>{{ start }}</pre>
     <h2>使用组件</h2><p>打开任意组件复制完整的 Vue 单文件示例。例如 <a href="#HxSelect">选择器</a>、<a href="#HxFormDrawer">表单抽屉</a>。</p>
     <h2>高级表格</h2><p>使用内置表格核心，无需额外安装。参考 <a href="#HxGrid">高级表格示例</a>。</p>

@@ -21,19 +21,29 @@ npm run dev
 
 ## 在项目中使用
 
-`@hx/ui` 是私有包，提供 ES 模块和 TypeScript 类型声明。在组件库根目录构建并打包。
+`@hx/ui` 从 GitHub 私有仓库安装。开发机和 CI 都需要该仓库的读取权限、Git 和可用的 SSH 密钥。以下命令在使用组件的项目根目录执行。
+
+### 首次安装
 
 ```sh
-npm run build
-npm pack
+npm install "github:YileXu-Muou/hx-ui#main"
 ```
 
-把生成的 `.tgz` 文件复制到应用根目录，再安装依赖。下面以 0.2.1 为例，文件名以实际打包结果为准。
+npm 会在临时目录执行 `prepare`，自动生成 ES 模块、样式和 TypeScript 声明。项目需使用兼容的 Vue、Element Plus 和图标库，版本范围见 [peerDependencies](package.json)。原先用 `.tgz` 安装的项目也可以用上面的命令切换。
+
+### 同步更新
+
+组件库的改动合入 `main` 后，在需要更新的项目中运行以下命令。
 
 ```sh
-npm install vue@^3.5.13 element-plus@^2.14.0 @element-plus/icons-vue@^2.3.1
-npm install ./hx-ui-0.2.1.tgz
+npm update @hx/ui
 ```
+
+`package.json` 跟踪 `main`，`package-lock.json` 记录实际安装的提交。首次接入时提交这两个文件，以后更新时检查锁文件里的提交并运行项目测试。其他开发者和 CI 使用 `npm ci` 复现已确认的版本。要回退，恢复之前的依赖声明和锁文件，再执行 `npm ci`。
+
+如果安装环境禁止执行依赖构建脚本，请使用预先构建的安装包。在组件库根目录执行 `npm ci` 和 `npm pack`，将生成的 `.tgz` 复制到应用中，通过 `npm install ./hx-ui-0.2.1.tgz` 安装，文件名以实际版本为准。
+
+### 应用入口
 
 在应用入口引入样式并注册 Element Plus。
 
