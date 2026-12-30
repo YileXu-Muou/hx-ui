@@ -99,7 +99,33 @@ export function createHxGrid(host, choices) {
   let pointerState = null
   let activateOnRelease = null
   let skipClick = false
+  let suppressLinkClick = false
+  let suppressLinkClickTimer = 0
   let suppressHeaderClick = false
+
+  function clearSuppressLinkClick() {
+    suppressLinkClick = false
+    if (suppressLinkClickTimer) {
+      clearTimeout(suppressLinkClickTimer)
+      suppressLinkClickTimer = 0
+    }
+  }
+
+  function armSuppressLinkClick() {
+    clearSuppressLinkClick()
+    suppressLinkClick = true
+    suppressLinkClickTimer = setTimeout(() => {
+      suppressLinkClick = false
+      suppressLinkClickTimer = 0
+    }, 0)
+  }
+
+  function isDedicatedCheckColumn(column) {
+    const { def, state } = column
+    return state.colId === '_check' ||
+      state.colId === '_sel' ||
+      Boolean((def.checkboxSelection || def.headerCheckboxSelection) && !def.headerName && !def.field)
+  }
   let columnDrag = null
   let destroyed = false
   let nextRowId = 1
@@ -450,6 +476,8 @@ export function createHxGrid(host, choices) {
 
   function pinCell(cell, column, isHeader = false, cachedOffsets = null) {
     const side = column?.state?.pinned
+    cell.classList.toggle('hx-pin-left', side === 'left')
+    cell.classList.toggle('hx-pin-right', side === 'right')
     if (side !== 'left' && side !== 'right') {
       cell.style.position = ''
       cell.style.left = ''
@@ -718,6 +746,7 @@ export function createHxGrid(host, choices) {
       cell.scope = 'col'
       cell.dataset.column = state.colId
       cell.dataset.pinCol = state.colId
+      if (isDedicatedCheckColumn(column)) cell.classList.add('hx-list-check-col')
       cell.style.height = (options.headerHeight || options.rowHeight || 36) + 'px'
       cell.style.textAlign = def.align || (def.type === 'rightAligned' ? 'right' : 'left')
       if (typeof def.headerClass === 'string') cell.classList.add(...def.headerClass.split(/\s+/).filter(Boolean))
@@ -1107,6 +1136,7 @@ export function createHxGrid(host, choices) {
       cell.style.height = rowHeightPx() + 'px'
       cell.style.textAlign = def.align || (def.type === 'rightAligned' ? 'right' : 'left')
       cell.dataset.pinCol = column.getColId()
+      if (isDedicatedCheckColumn(column)) cell.classList.add('hx-list-check-col')
       if (!isPinned) {
         cell.dataset.col = col
         cell.dataset.column = column.getColId()
@@ -1683,6 +1713,7 @@ export function createHxGrid(host, choices) {
   function selectStart(event) {
     if (event.button !== 0) return
     skipClick = false
+    clearSuppressLinkClick()
     const location = position(event.target)
     if (!location) return
     emit('cellMouseDown', cellEvent(event, location))
@@ -1705,7 +1736,9 @@ export function createHxGrid(host, choices) {
       paintRange()
       return
     }
-    if (event.target.closest('input, button, a')) return
+    const interactive = event.target.closest('input, button, a')
+    const isCellLink = Boolean(interactive && interactive.classList.contains('hx-cell-link'))
+    if (interactive && !isCellLink) return
     if (options.cellSelection === false) {
       anchor = cursor = location
       additionalRanges = []
@@ -1729,7 +1762,7 @@ export function createHxGrid(host, choices) {
       paintRange()
       return
     }
-    if (editor && options.singleClickEdit && !add && !event.shiftKey) activateOnRelease = location
+    if (editor && options.singleClickEdit && !add && !event.shiftKey && !isCellLink) activateOnRelease = location
     if (!event.shiftKey || !anchor) {
       additionalRanges = original
       anchor = location
@@ -1743,7 +1776,8 @@ export function createHxGrid(host, choices) {
       x: event.clientX,
       y: event.clientY,
       moved: false,
-      lastLocation: location
+      lastLocation: location,
+      multiSelectIntent: Boolean(add || event.shiftKey)
     }
     table.focus({ preventScroll: true })
     paintRange()
@@ -1777,6 +1811,12 @@ export function createHxGrid(host, choices) {
     const finished = gesture
     const activation = activateOnRelease
     const lastLoc = pointerState?.lastLocation || null
+    const movedSelection = Boolean(pointerState?.moved)
+    const multiCellSelection = Boolean(anchor && cursor && (anchor.row !== cursor.row || anchor.col !== cursor.col))
+    const multiRangeGesture = Boolean(pointerState?.multiSelectIntent || finished?.kind === 'subtract' || additionalRanges.length > 0)
+    if (movedSelection || multiCellSelection || multiRangeGesture) {
+      armSuppressLinkClick()
+    }
     activateOnRelease = null
     selecting = false
     gesture = null
@@ -2311,6 +2351,7 @@ export function createHxGrid(host, choices) {
     exportDataAsCsv: () => exportData('csv'),
     destroy() {
       destroyed = true
+      clearSuppressLinkClick()
       stopEditing(true)
       history.clear()
       menus.close()
@@ -2351,6 +2392,19 @@ export function createHxGrid(host, choices) {
   table.addEventListener('contextmenu', context)
   table.addEventListener('pointerdown', selectStart)
   window.addEventListener('pointermove', selectMove)
+  table.addEventListener('dragstart', event => {
+    if (event.target instanceof Element && event.target.closest('.hx-cell-link')) {
+      event.preventDefault()
+    }
+  })
+  table.addEventListener('click', event => {
+    if (!suppressLinkClick) return
+    clearSuppressLinkClick()
+    if (event.target instanceof Element && event.target.closest('.hx-cell-link')) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }, true)
   table.addEventListener('click', clickRow)
   table.addEventListener('dblclick', event => {
     if (event.target.closest('button, a, input[type="checkbox"]')) return

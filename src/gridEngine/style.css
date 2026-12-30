@@ -83,7 +83,13 @@
   color: #6e7a88;
 }
 .hx-list-empty-overlay[hidden] { display: none !important; }
-.hx-list-viewport { width: 100%; height: 100%; overflow: auto; }
+.hx-list-viewport {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  --hx-grid-range-shadow: inset 0 0 0 1px #76a9e0, inset 0 0 0 9999px rgba(54, 121, 208, 0.18);
+  --hx-grid-row-target-shadow: inset 0 2px #3679d0;
+}
 .hx-list-viewport table {
   /* 表格宽等于各列之和。不要加 min-width: 100%，否则拖一列时多出来的宽度会摊到其他列上。 */
   table-layout: fixed; border-collapse: separate; border-spacing: 0; color: #25364a;
@@ -105,10 +111,22 @@
 .hx-list-viewport th.hx-list-th-has-filter { padding-right: 22px; }
 .hx-list-viewport th.hx-list-filtered-header { padding-right: 27px; }
 .hx-list-viewport th.yn-hd { text-align: center !important; padding: 0 2px; }
+.hx-list-viewport th.hx-list-check-col,
+.hx-list-viewport td.hx-list-check-col,
 .hx-list-viewport th[data-column="_check"],
-.hx-list-viewport td[data-column="_check"] { text-align: center !important; padding: 0 4px; }
+.hx-list-viewport td[data-column="_check"],
+.hx-list-viewport th[data-column="_sel"],
+.hx-list-viewport td[data-column="_sel"],
+.hx-list-viewport td[data-pin-col="_check"],
+.hx-list-viewport td[data-pin-col="_sel"] { text-align: center !important; padding: 0 4px; text-overflow: clip; }
+.hx-list-viewport th.hx-list-check-col input,
+.hx-list-viewport td.hx-list-check-col input,
 .hx-list-viewport th[data-column="_check"] input,
-.hx-list-viewport td[data-column="_check"] input { margin-right: 0; }
+.hx-list-viewport td[data-column="_check"] input,
+.hx-list-viewport th[data-column="_sel"] input,
+.hx-list-viewport td[data-column="_sel"] input,
+.hx-list-viewport td[data-pin-col="_check"] input,
+.hx-list-viewport td[data-pin-col="_sel"] input { margin-right: 0; }
 .hx-list-viewport .hx-list-column-groups th {
   height: auto;
   padding: 0 var(--hx-grid-cell-padding, 7px);
@@ -121,10 +139,14 @@
 .hx-list-viewport tr.hx-list-selected td { background: #e1efff; }
 .hx-list-viewport td.rapid-readonly-cell { background: #f0f2f5; }
 .hx-list-viewport td.hx-list-range {
-  box-shadow: inset 0 0 0 1px #76a9e0, inset 0 0 0 9999px rgba(54, 121, 208, 0.18);
+  --hx-cell-inset-shadow: var(--hx-grid-range-shadow);
+  box-shadow: var(--hx-cell-inset-shadow), var(--hx-pin-shadow, 0 0 0 0 transparent);
 }
 .hx-list-viewport td.hx-list-fill-preview { background: #e7f4ff; outline: 1px dashed #3679d0; outline-offset: -2px; }
-.hx-list-viewport tr.hx-list-row-target td { box-shadow: inset 0 2px #3679d0; }
+.hx-list-viewport tr.hx-list-row-target td {
+  --hx-cell-inset-shadow: var(--hx-grid-row-target-shadow);
+  box-shadow: var(--hx-cell-inset-shadow), var(--hx-pin-shadow, 0 0 0 0 transparent);
+}
 .hx-list-viewport .hx-list-total td { background: #fff7ae; font-weight: 600; }
 .hx-list-viewport .hx-list-spacer td { padding: 0; border: 0; background: transparent; pointer-events: none; }
 .hx-list-viewport .hx-list-footer-gap td { padding: 0; border: 0; background: transparent; pointer-events: none; }

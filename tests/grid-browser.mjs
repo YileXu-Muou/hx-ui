@@ -88,6 +88,86 @@ export async function checkGrid(page) {
     api.setColumnsPinned(['note'], 'right')
     return [count, filtered, hidden, api.getColumn('note').getPinned()]
   }), [251, 1, true, 'right'])
+
+  // 校验 _sel 与自定义纯勾选列均应用 .hx-list-check-col，无省略号且 checkbox 无右边距
+  await page.evaluate(() => window.grid.ensureIndexVisible(0))
+  await page.locator('tr[data-row="0"] td[data-column="customSel"]').waitFor()
+  const checkColStyles = await page.evaluate(() => {
+    return ['_sel', 'customSel'].map(colId => {
+      const th = document.querySelector(`th[data-column="${colId}"]`)
+      const td = document.querySelector(`tr[data-row="0"] td[data-column="${colId}"]`)
+      return [th, td].map(el => {
+        const cs = getComputedStyle(el)
+        const input = el.querySelector('input[type="checkbox"]')
+        return {
+          hasClass: el.classList.contains('hx-list-check-col'),
+          textOverflow: cs.textOverflow,
+          inputMarginRight: input ? getComputedStyle(input).marginRight : '',
+        }
+      })
+    })
+  })
+  assert.deepEqual(checkColStyles, [
+    [
+      { hasClass: true, textOverflow: 'clip', inputMarginRight: '0px' },
+      { hasClass: true, textOverflow: 'clip', inputMarginRight: '0px' },
+    ],
+    [
+      { hasClass: true, textOverflow: 'clip', inputMarginRight: '0px' },
+      { hasClass: true, textOverflow: 'clip', inputMarginRight: '0px' },
+    ],
+  ])
+
+  // 校验右锁定列在选区高亮与行拖拽目标线状态下都保留锁定边缘阴影
+  await page.evaluate(() => window.grid.setFocusedCell(0, 'note'))
+  const rightPinRangeShadow = await page.locator('tr[data-row="0"] td[data-column="note"].hx-pin-right.hx-list-range').evaluate(el => getComputedStyle(el).boxShadow)
+  assert.match(rightPinRangeShadow, /rgba\(54,\s*121,\s*208,\s*0\.18\)/)
+  assert.match(rightPinRangeShadow, /rgba\(15,\s*23,\s*42,\s*0\.22\)/)
+  const rightPinTargetShadow = await page.evaluate(() => {
+    const tr = document.querySelector('tr[data-row="0"]')
+    tr.classList.add('hx-list-row-target')
+    const shadow = getComputedStyle(tr.querySelector('td[data-column="note"].hx-pin-right')).boxShadow
+    tr.classList.remove('hx-list-row-target')
+    return shadow
+  })
+  assert.match(rightPinTargetShadow, /rgb\(54,\s*121,\s*208\)/)
+  assert.match(rightPinTargetShadow, /rgba\(15,\s*23,\s*42,\s*0\.22\)/)
+
+  // 校验原生 <a class="hx-cell-link"> 禁止默认拖拽，且拖选/Shift/Ctrl 追加/Ctrl 取消均不误触链接点击
+  const dragPrevented = await page.locator('tr[data-row="0"] a.hx-cell-link').evaluate(a => {
+    const ev = new Event('dragstart', { bubbles: true, cancelable: true })
+    a.dispatchEvent(ev)
+    return ev.defaultPrevented
+  })
+  assert.equal(dragPrevented, true)
+
+  const linkLoc = row => page.locator(`tr[data-row="${row}"] a.hx-cell-link`)
+  const b0 = await linkLoc(0).boundingBox()
+  const b1 = await linkLoc(1).boundingBox()
+  await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2, { steps: 6 })
+  await page.mouse.up()
+  assert.deepEqual(await page.evaluate(() => window.linkClicks), [])
+
+  await page.keyboard.down('Shift')
+  await linkLoc(2).click()
+  await page.keyboard.up('Shift')
+  assert.deepEqual(await page.evaluate(() => window.linkClicks), [])
+
+  await page.keyboard.down('Control')
+  await linkLoc(4).click()
+  await page.keyboard.up('Control')
+  assert.deepEqual(await page.evaluate(() => window.linkClicks), [])
+
+  await page.keyboard.down('Control')
+  await linkLoc(4).click()
+  await page.keyboard.up('Control')
+  assert.deepEqual(await page.evaluate(() => window.linkClicks), [])
+
+  await linkLoc(0).click()
+  assert.deepEqual(await page.evaluate(() => window.linkClicks), [1])
+
   for (const [method, ext] of [['exportDataAsCsv','csv'], ['exportDataAsExcel','xlsx']]) {
     const next = page.waitForEvent('download')
     await page.evaluate(name => window.grid[name](), method)

@@ -135,6 +135,50 @@ try {
   await loc('[data-testid=hx-clear-default-filter-btn]').click()
   await loc('[data-testid=hx-clear-filters-btn]').click()
   assert.equal(await loc('.live .hx-cell-link').count(),6)
+  // 校验 _sel 勾选列无省略号/无溢出且 checkbox 无右边距
+  const selCheck = await page.evaluate(() => {
+    const th = document.querySelector('.live th[data-column="_sel"]')
+    const td = document.querySelector('.live tr[data-row="0"] td[data-column="_sel"]')
+    return [th, td].map(el => {
+      const cs = getComputedStyle(el)
+      const input = el.querySelector('input[type="checkbox"]')
+      return {
+        hasClass: el.classList.contains('hx-list-check-col'),
+        textOverflow: cs.textOverflow,
+        noOverflow: el.scrollWidth <= el.clientWidth + 1,
+        inputMarginRight: input ? getComputedStyle(input).marginRight : '',
+      }
+    })
+  })
+  assert.deepEqual(selCheck, [
+    { hasClass: true, textOverflow: 'clip', noOverflow: true, inputMarginRight: '0px' },
+    { hasClass: true, textOverflow: 'clip', noOverflow: true, inputMarginRight: '0px' },
+  ])
+  // 从第 0 行 name 格拖选至左锁定 _sel 格，校验锁定边缘阴影与选区高亮同时保留
+  const nameBox = await loc('.live tr[data-row="0"] td[data-column="name"]').boundingBox()
+  const selBox = await loc('.live tr[data-row="0"] td[data-column="_sel"]').boundingBox()
+  await page.mouse.move(nameBox.x + nameBox.width / 2, nameBox.y + nameBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(selBox.x + 6, selBox.y + selBox.height / 2, { steps: 6 })
+  await page.mouse.up()
+  const leftPinShadow = await loc('.live tr[data-row="0"] td[data-column="_sel"].hx-pin-left.hx-list-range').evaluate(el => getComputedStyle(el).boxShadow)
+  assert.match(leftPinShadow, /rgba\(54,\s*121,\s*208,\s*0\.18\)/)
+  assert.match(leftPinShadow, /rgba\(15,\s*23,\s*42,\s*0\.16\)/)
+  // 在链接列上拖动跨格选区，不打开详情抽屉
+  const link0Box = await loc('.live .hx-cell-link').nth(0).boundingBox()
+  const link1Box = await loc('.live .hx-cell-link').nth(1).boundingBox()
+  await page.mouse.move(link0Box.x + link0Box.width / 2, link0Box.y + link0Box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(link1Box.x + link1Box.width / 2, link1Box.y + link1Box.height / 2, { steps: 6 })
+  await page.mouse.up()
+  assert.equal(await loc('.hx-dp-panel').count(), 0)
+  assert.equal(await loc('.live td[data-column="id"].hx-list-range').count(), 2)
+  // Shift+Click 链接列扩选，同样不打开详情抽屉
+  await page.keyboard.down('Shift')
+  await loc('.live .hx-cell-link').nth(2).click()
+  await page.keyboard.up('Shift')
+  assert.equal(await loc('.hx-dp-panel').count(), 0)
+  assert.equal(await loc('.live td[data-column="id"].hx-list-range').count(), 3)
   await loc('.hx-cell-link').first().click()
   await loc('.hx-dp-panel').waitFor()
   await page.keyboard.press('Escape')

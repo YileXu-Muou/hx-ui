@@ -2136,15 +2136,17 @@ html.hx-ui.dark .hx-grid-popup .hx-grid-popup-primary:hover { background: #3d70d
   background: var(--grid-hover) !important;
 }
 
-:where(html.hx-ui) .hx-list-viewport th[style*="sticky"][style*="right:"],
-:where(html.hx-ui) .hx-list-viewport td[style*="sticky"][style*="right:"] {
+:where(html.hx-ui) .hx-list-viewport th:is(.hx-pin-right, [style*="sticky"][style*="right:"]),
+:where(html.hx-ui) .hx-list-viewport td:is(.hx-pin-right, [style*="sticky"][style*="right:"]) {
+  --hx-pin-shadow: -6px 0 12px -10px rgba(15, 23, 42, 0.22);
   border-left: 1px solid var(--sep) !important;
-  box-shadow: -6px 0 12px -10px rgba(15, 23, 42, 0.22);
+  box-shadow: var(--hx-cell-inset-shadow, 0 0 0 0 transparent), var(--hx-pin-shadow);
 }
 
-:where(html.hx-ui) .hx-list-viewport th[style*="sticky"][style*="left:"],
-:where(html.hx-ui) .hx-list-viewport td[style*="sticky"][style*="left:"] {
-  box-shadow: 6px 0 12px -10px rgba(15, 23, 42, 0.16);
+:where(html.hx-ui) .hx-list-viewport th:is(.hx-pin-left, [style*="sticky"][style*="left:"]),
+:where(html.hx-ui) .hx-list-viewport td:is(.hx-pin-left, [style*="sticky"][style*="left:"]) {
+  --hx-pin-shadow: 6px 0 12px -10px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--hx-cell-inset-shadow, 0 0 0 0 transparent), var(--hx-pin-shadow);
 }
 
 :where(html.hx-ui) .hx-grid-popup {
